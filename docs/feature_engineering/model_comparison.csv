@@ -1,0 +1,6 @@
+model,mean_macro_f1,fold_std,faults_called_normal,best_parameters_per_load,chosen
+logistic regression,0.7547138385072119,0.03559257885122228,61,"[{'logisticregression__C': 10}, {'logisticregression__C': 10}, {'logisticregression__C': 10}]",False
+k-nearest neighbours,0.9638100781771756,0.013404288100155756,6,"[{'kneighborsclassifier__n_neighbors': 5}, {'kneighborsclassifier__n_neighbors': 5}, {'kneighborsclassifier__n_neighbors': 5}]",False
+SVM (RBF kernel),0.9525285143428815,0.01868733563867018,23,"[{'svc__C': 10, 'svc__gamma': 'scale'}, {'svc__C': 10, 'svc__gamma': 'scale'}, {'svc__C': 10, 'svc__gamma': 'scale'}]",False
+random forest,0.9784965036982802,0.02022402514088449,0,"[{'max_depth': None, 'min_samples_leaf': 1}, {'max_depth': None, 'min_samples_leaf': 1}, {'max_depth': None, 'min_samples_leaf': 1}]",True
+decision tree,0.9072485850842997,0.0033553199751928955,0,"[{'max_depth': 5}, {'max_depth': 5}, {'max_depth': 5}]",False
