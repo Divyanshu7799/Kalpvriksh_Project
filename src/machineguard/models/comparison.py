@@ -12,7 +12,8 @@ from sklearn.model_selection import GridSearchCV, LeaveOneGroupOut
 
 from machineguard.config import CLASS_ORDER
 
-TunedResult = namedtuple("TunedResult", ["macro_f1", "confusion", "best_parameters"])
+# TunedResult = namedtuple("TunedResult", ["macro_f1", "confusion", "best_parameters"])
+TunedResult = namedtuple("TunedResult", ["macro_f1", "confusion", "best_parameters", "predicted"])
 ModelSummary = namedtuple(
     "ModelSummary", ["name", "complexity", "fold_scores", "mean_f1", "fold_std", "faults_called_normal", "parameters"]
 )
@@ -29,7 +30,8 @@ def evaluate_tuned(window_table, feature_names, held_out_load, candidate):
     predicted = search.predict(test[feature_names])
     macro_f1 = f1_score(test["fault_type"], predicted, labels=CLASS_ORDER, average="macro", zero_division=0)
     matrix = confusion_matrix(test["fault_type"], predicted, labels=CLASS_ORDER)
-    return TunedResult(macro_f1, matrix, search.best_params_)
+    # return TunedResult(macro_f1, matrix, search.best_params_)
+    return TunedResult(macro_f1, matrix, search.best_params_, predicted)
 
 
 def compare_models(window_table, feature_names, held_out_loads, candidates):

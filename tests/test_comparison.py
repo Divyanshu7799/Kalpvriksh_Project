@@ -88,3 +88,15 @@ def test_choose_model_prefers_fewer_missed_faults_among_the_tied_models():
     chosen, _ = choose_model(summaries)
 
     assert chosen.name == "forest"
+def test_evaluate_tuned_gives_one_prediction_per_held_out_window():
+    table = make_table()
+    candidate = Candidate(
+        "logistic",
+        make_pipeline(StandardScaler(), LogisticRegression(max_iter=1000)),
+        {"logisticregression__C": [0.1, 1]},
+        1,
+    )
+
+    result = evaluate_tuned(table, ["a", "b"], held_out_load=2, candidate=candidate)
+
+    assert len(result.predicted) == (table["load_hp"] == 2).sum()
