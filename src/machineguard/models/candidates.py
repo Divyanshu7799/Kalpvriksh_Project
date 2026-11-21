@@ -50,3 +50,10 @@ def candidate_models():
             complexity=2,
         ),
     ]
+def candidate_by_name(name):
+    """The candidate with this name; an unknown name is refused, with the valid names listed."""
+    candidates = {candidate.name: candidate for candidate in candidate_models()}
+    if name not in candidates:
+        raise ValueError(f"Unknown model {name!r}. Choose from {sorted(candidates)}")
+    return candidates[name]
+
