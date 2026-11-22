@@ -6,7 +6,13 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from machineguard.models.candidates import Candidate
-from machineguard.models.final_model import load_model_bundle, save_model_bundle, train_final_model
+from machineguard.models.final_model import (
+    load_model_bundle,
+    require_unused_lockbox,
+    save_model_bundle,
+    score_on_lockbox,
+    train_final_model,
+)
 
 CLASSES = ["Normal", "B", "IR", "OR"]
 
@@ -68,3 +74,28 @@ def test_a_saved_model_comes_back_with_its_features_window_size_and_sample_rate(
 def test_loading_a_missing_model_says_how_to_make_it(tmp_path):
     with pytest.raises(FileNotFoundError, match="train_final_model.py"):
         load_model_bundle(tmp_path / "missing.joblib")
+
+
+def test_a_second_look_at_the_lock_box_is_refused():
+    require_unused_lockbox(0)  # the first look is allowed and raises nothing
+
+    with pytest.raises(ValueError, match="already evaluated"):
+        require_unused_lockbox(1)
+
+
+def test_lock_box_scoring_returns_macro_f1_confusion_and_one_prediction_per_window():
+    model, _ = train_final_model(make_table(), ["a", "b"], logistic_candidate())
+    lockbox = make_table(loads=(3,), seed=1)
+
+    macro_f1, confusion, predicted = score_on_lockbox(model, lockbox, ["a", "b"])
+
+    assert macro_f1 > 0.9
+    assert confusion.shape == (4, 4)
+    assert len(predicted) == len(lockbox)
+
+
+def test_lock_box_scoring_refuses_windows_from_other_loads():
+    model, _ = train_final_model(make_table(), ["a", "b"], logistic_candidate())
+
+    with pytest.raises(ValueError, match="only load 3"):
+        score_on_lockbox(model, make_table(loads=(2, 3)), ["a", "b"])
