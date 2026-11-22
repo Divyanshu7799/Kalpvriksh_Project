@@ -26,10 +26,10 @@ env/
 .ipynb_checkpoints/
 
 # Trained models
-/models/
+
 *.pkl
 *.pickle
-*.joblib
+
 *.onnx
 *.pt
 *.pth
