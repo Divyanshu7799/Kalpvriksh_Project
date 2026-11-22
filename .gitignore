@@ -13,7 +13,7 @@ datasets/
 *.npz
 !/data/interim/cwru/labels.csv
 !/docs/feature_engineering/*.csv
-
+/models
 # Python
 __pycache__/
 *.py[cod]
