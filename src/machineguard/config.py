@@ -35,3 +35,4 @@ def project_relative(path):
     """Path relative to the project when possible (for readable logs and manifests), else the full path."""
     path = Path(path)
     return path.relative_to(PROJECT_ROOT) if path.is_relative_to(PROJECT_ROOT) else path
+FINAL_MODEL_FILE = PROJECT_ROOT / "models" / "final_model.joblib"
