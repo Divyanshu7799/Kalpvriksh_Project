@@ -1,0 +1,329 @@
+<meta charset="utf-8">
+<title>MachineGuard Inspector</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: status first, then evidence (spectrum + indicators), then history. One scrubber drives everything. */
+:root{
+  --bg:#f2f5f7; --surface:#ffffff; --surface-2:#e9eef2; --ink:#14202b; --mute:#566676; --line:#d5dde4;
+  --accent:#0a6aa1; --accent-ink:#ffffff;
+  --ok:#17804f; --on-ok:#ffffff; --warn:#e3a21a; --on-warn:#1b1400; --bad:#c43a30; --on-bad:#ffffff;
+  --band:rgba(23,128,79,.16); --grid:#e1e7ec;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1318; --surface:#151c23; --surface-2:#1d2630; --ink:#e5ecf2; --mute:#93a2b0; --line:#26323d;
+  --accent:#5cb3ee; --accent-ink:#06121b;
+  --ok:#35b87d; --on-ok:#04150c; --warn:#e8b339; --on-warn:#1b1400; --bad:#ff6f61; --on-bad:#1c0603;
+  --band:rgba(53,184,125,.17); --grid:#222d37; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1318; --surface:#151c23; --surface-2:#1d2630; --ink:#e5ecf2; --mute:#93a2b0; --line:#26323d;
+  --accent:#5cb3ee; --accent-ink:#06121b;
+  --ok:#35b87d; --on-ok:#04150c; --warn:#e8b339; --on-warn:#1b1400; --bad:#ff6f61; --on-bad:#1c0603;
+  --band:rgba(53,184,125,.17); --grid:#222d37; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);padding-block:14px 40px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:21px;font-weight:600;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-size:12px;font-weight:600;margin:0 0 10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+p{margin:0}.sub{color:var(--mute);font-size:13px}.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 16px;align-items:flex-end}
+.top>div{min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select,.filebtn{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:36px}
+button:hover,.filebtn:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,.filebtn:focus-within,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed="true"],.seg button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.filebtn{position:relative;display:inline-flex;align-items:center}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--mute)}
+.chip.sample{border-color:var(--warn);color:var(--ink);background:color-mix(in srgb,var(--warn) 22%,var(--surface))}
+#banner{border-radius:12px;padding:16px 20px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;justify-content:space-between;background:var(--ok);color:var(--on-ok)}
+#banner[data-lv="1"]{background:var(--warn);color:var(--on-warn)}#banner[data-lv="2"]{background:var(--bad);color:var(--on-bad)}
+#banner .big{font-size:28px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+#banner .what{font-size:15px;max-width:60ch}
+#banner .facts{display:flex;gap:22px;flex-wrap:wrap}
+#banner .facts div{display:flex;flex-direction:column}#banner .facts b{font-size:19px;font-weight:600}
+#banner .facts span{font-size:12px;opacity:.85}
+.play{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+.play input[type=range]{flex:1;min-width:140px;accent-color:var(--accent)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}
+.grid{display:grid;gap:14px;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+.grid3{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:860px){.grid,.grid3{grid-template-columns:minmax(0,1fr)}}
+svg{display:block;width:100%;height:auto}
+.axis{fill:var(--mute);font:11px var(--mono)}.cap{font-size:13px;color:var(--mute);margin-top:8px;max-width:75ch}
+.ind{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin-bottom:14px}.ind:last-child{margin-bottom:0}
+.ind .nm{font-weight:500}.ind .vl{font-family:var(--mono);font-size:14px}.ind .st{grid-column:1/-1;font-size:12px;color:var(--mute)}
+.track{grid-column:1/-1;position:relative;height:12px;background:var(--surface-2);border-radius:6px}
+.track .nb{position:absolute;top:0;bottom:0;background:var(--band);border-left:1px solid var(--ok);border-right:1px solid var(--ok)}
+.track .mk{position:absolute;top:-3px;width:4px;height:18px;border-radius:2px;background:var(--ink);transform:translateX(-2px)}
+.track .mk.hi{background:var(--bad)}
+.tl{position:relative}.tl svg{height:30px;cursor:pointer;border-radius:6px}
+.tl .src{position:relative;height:18px;font-size:11px;color:var(--mute);font-family:var(--mono)}
+.tl .src span{position:absolute;top:2px;white-space:nowrap;padding-left:4px;border-left:1px solid var(--line)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+ul.todo{margin:0;padding-left:18px}ul.todo li{margin:5px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
+tbody tr[data-i]{cursor:pointer}tbody tr[data-i]:hover{background:var(--surface-2)}
+.scroll{overflow:auto;max-height:300px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr) 150px;gap:10px;align-items:center;margin:8px 0;font-size:13px}
+.row .b{height:14px;background:var(--surface-2);border-radius:7px;overflow:hidden}.row .b i{display:block;height:100%;background:var(--ok)}
+.row .b i.low{background:var(--warn)}
+@media (max-width:620px){.row{grid-template-columns:minmax(0,1fr);gap:3px}}
+.kpi b{display:block;font-size:22px;font-weight:600;line-height:1.2}.kpi span{font-size:12px;color:var(--mute)}
+.note{background:var(--surface-2);border-radius:8px;padding:10px 12px;font-size:13px;color:var(--mute)}
+.empty{padding:30px 16px;text-align:center;color:var(--mute)}
+dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font-size:14px}dt{color:var(--mute)}dd{margin:0}
+@media (max-width:620px){dl{grid-template-columns:1fr}dd{margin-bottom:6px}}
+@media (max-width:620px){#spec .axis{font-size:17px}#trend .axis{font-size:30px}.tl .src{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>MachineGuard Inspector</h1>
+      <p class="sub">Shows what the bearing model sees, how sure it is, and how far each signal is from healthy.</p>
+    </div>
+    <div class="bar">
+      <span class="chip" id="src">No data loaded</span>
+      <label class="filebtn">Load export (.json)<input type="file" id="file" accept=".json,application/json"></label>
+    </div>
+  </div>
+
+  <div class="bar" style="justify-content:space-between">
+    <div class="seg" role="tablist" aria-label="Page section">
+      <button role="tab" id="tab-monitor" aria-selected="true">Monitor</button>
+      <button role="tab" id="tab-size" aria-selected="false">How small a fault?</button>
+      <button role="tab" id="tab-method" aria-selected="false">Method and limits</button>
+    </div>
+    <div class="seg" id="role" aria-label="Audience"><button data-r="w" aria-pressed="true">Worker</button><button data-r="m" aria-pressed="false">Manager</button></div>
+  </div>
+
+  <div id="msg" class="note" hidden></div>
+
+  <section id="p-monitor">
+    <div id="banner" data-lv="0">
+      <div><div class="big" id="b-title">Healthy</div><div class="what" id="b-what"></div></div>
+      <div class="facts">
+        <div><b id="f-part">None</b><span>Detected part</span></div>
+        <div><b id="f-conf">–</b><span>Model agreement</span></div>
+        <div><b id="f-ind">–</b><span>Signals above healthy</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="play">
+        <button class="primary" id="play" aria-label="Play or pause the replay">Play</button>
+        <button id="prev" aria-label="Previous reading">&#9664;</button><button id="next" aria-label="Next reading">&#9654;</button>
+        <label class="sub" for="speed">Speed</label>
+        <select id="speed"><option value="1">1 reading/s</option><option value="3" selected>3 readings/s</option><option value="8">8 readings/s</option></select>
+        <input type="range" id="scrub" min="0" max="0" value="0" aria-label="Position in the recording">
+        <span class="mono sub" id="pos"></span>
+      </div>
+      <div class="tl" style="margin-top:10px"><svg id="tl" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-label="Status over time"></svg><div class="src" id="tlsrc"></div></div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Healthy</span><span><i style="background:var(--warn)"></i>Watch</span><span><i style="background:var(--bad)"></i>Alert</span><span>Click the bar to jump. Faded part has not been replayed yet.</span></div>
+    </div>
+
+    <div class="grid" style="margin-top:14px">
+      <div class="card">
+        <h2>Evidence: repeating bursts in the vibration</h2>
+        <svg id="spec" viewBox="0 0 640 270" aria-label="Envelope spectrum"></svg>
+        <p class="cap" id="spec-cap"></p>
+      </div>
+      <div class="card">
+        <h2>Signals the model uses, against healthy</h2>
+        <div id="inds"></div>
+        <p class="cap">Green band: where healthy windows sit (1st to 99th percentile of the healthy reference). A marker outside it is unusual even before the model names a fault.</p>
+      </div>
+    </div>
+
+    <div class="grid" style="margin-top:14px" id="work">
+      <div class="card"><h2>What to do now</h2><ul class="todo" id="todo"></ul><p class="cap">Example actions only. Replace them with your plant's own procedure.</p></div>
+      <div class="card"><h2>Where is the problem?</h2><svg id="ring" viewBox="-100 -100 200 200" style="max-height:200px" aria-label="Bearing diagram"></svg><p class="cap" id="ring-cap" style="text-align:center"></p></div>
+    </div>
+
+    <div class="grid3" style="margin-top:14px" id="mgr" hidden>
+      <div class="card kpi"><b id="k1"></b><span>Status now</span></div>
+      <div class="card kpi"><b id="k2"></b><span id="k2s">First alert</span></div>
+      <div class="card kpi"><b id="k3"></b><span>Readings flagged so far</span></div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="bar" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">Trend against the healthy band</h2>
+        <div class="seg" id="indsel" aria-label="Signal to plot"></div></div>
+      <svg id="trend" viewBox="0 0 1000 220" aria-label="Signal over time"></svg>
+      <p class="cap">A growing fault tends to push these signals above the green band gradually. The status banner waits for several faulty readings in a row before it alerts, so this chart can show a drift earlier.</p>
+    </div>
+
+    <div class="card" style="margin-top:14px"><h2>Status changes</h2>
+      <div class="scroll"><table><thead><tr><th>When</th><th>Recording</th><th>Change</th><th>Model said</th></tr></thead><tbody id="ev"></tbody></table></div>
+      <p class="cap">Click a row to jump to that moment.</p></div>
+  </section>
+
+  <section id="p-size" hidden><div class="card"><h2>How small a fault can the model identify?</h2><div id="sizes"></div><p class="cap" id="size-cap"></p></div></section>
+
+  <section id="p-method" hidden>
+    <div class="card"><h2>What this page is</h2>
+      <p>A viewer for the frozen model's verdicts. It contains no model: the numbers on screen come from <span class="mono">export_dashboard_data.py</span>, which uses the same tested code as the evaluation runs.</p></div>
+    <div class="card" style="margin-top:14px"><h2>This export</h2><dl id="facts"></dl></div>
+    <div class="card" style="margin-top:14px"><h2>Project results behind the model</h2>
+      <dl>
+        <dt>Development loads (0 to 2 HP)</dt><dd>Macro-F1 0.98 for the random forest, tuned inside the training loads. Chance is about 0.25.</dd>
+        <dt>Untouched load (3 HP, tested once)</dt><dd>Macro-F1 0.97. Recall: Normal 1.00, Ball 0.99, Inner ring 0.98, Outer ring 0.89. No fault was called Normal.</dd>
+        <dt>Where it errs</dt><dd>Outer-ring windows called Ball (19 of 174 on the untouched load).</dd>
+      </dl></div>
+    <div class="card" style="margin-top:14px"><h2>Limits to keep in mind</h2>
+      <ul class="todo">
+        <li><b>Shaft speed must be right.</b> Two of the three signals look for a peak at a frequency calculated from the rpm. In a check on the untouched load, inner- and outer-ring faults stayed correctly named within about 1% to 3% of speed error and were frequently mislabelled beyond 5%. Faults were never called Normal in that check, but healthy windows were called faulty when the rpm was 5% or more too high.</li>
+        <li><b>One bearing, one test rig.</b> The model learned seeded faults on one bearing type (CWRU, drive end). Other machines need their own bearing geometry and a fresh test.</li>
+        <li><b>The status is not a severity measure.</b> The model names a fault type. How far the signals sit from the healthy band hints at how pronounced a fault is, but no wear level or remaining life is predicted.</li>
+        <li><b>The alert rule is a demonstration default.</b> A plant should set it from the false alarms it accepts against how long it can wait.</li>
+      </ul></div>
+  </section>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const NS="http://www.w3.org/2000/svg";
+const LV=[{n:"Healthy",c:"--ok"},{n:"Watch",c:"--warn"},{n:"Alert",c:"--bad"}];
+const PART={Normal:"None",B:"Ball",IR:"Inner ring",OR:"Outer ring"};
+const FEAT={peak_to_peak:{n:"Overall vibration",u:"sensor units",d:"peak to peak"},env_bpfo:{n:"Outer-ring signal",u:"× background",d:"burst peak at BPFO"},env_bpfi:{n:"Inner-ring signal",u:"× background",d:"burst peak at BPFI"},env_2xbsf:{n:"Ball signal",u:"× background",d:"burst peak at 2×BSF"}};
+const ACT=[["Machine is running normally","Continue your normal rounds","Report new noise, heat or smell"],
+ ["Early or isolated sign. The machine can keep running","Listen near the bearing for unusual noise","Check again in a few minutes"],
+ ["A fault has been flagged repeatedly","Tell your supervisor","Plan an inspection at the next safe stop"]];
+let D=null,pos=0,playing=false,last=0,role="w",ind=null,tab="monitor";
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const f1=v=>Number(v).toFixed(1), f2=v=>Number(v).toFixed(2);
+
+function el(tag,attrs,parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function say(t){const m=$("#msg");m.hidden=!t;m.textContent=t||""}
+
+/* ---------- loading ---------- */
+function valid(d){return d&&d.meta&&Array.isArray(d.readings)&&d.readings.length&&Array.isArray(d.spectra)&&d.baseline&&d.frequencies_hz}
+function load(d,label){
+  if(!valid(d)){say("That file is not an Inspector export. Create one with export_dashboard_data.py and load the .json it writes.");return}
+  say("");D=d;pos=0;playing=false;ind=D.meta.features[0];
+  const chip=$("#src");chip.className="chip"+(D.meta.sample?" sample":"");
+  chip.textContent=D.meta.sample?"Sample: synthetic signals made for this page, not real machine data":label+" · "+D.readings.length+" readings";
+  const n=D.readings.length;$("#scrub").max=n-1;$("#scrub").value=0;$("#play").textContent="Play";
+  buildTimeline();buildSelectors();buildSizes();buildMethod();render();
+}
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{try{load(JSON.parse(r.result),f.name)}catch(x){say("Could not read that file as JSON.")}};r.readAsText(f)};
+fetch("sample_data.json").then(r=>r.ok?r.json():Promise.reject()).then(d=>load(d,"sample")).catch(()=>{say("Load an export (.json) to begin. See the Method tab for how to make one.")});
+
+/* ---------- helpers on the data ---------- */
+function partAt(i){const c={};for(let k=Math.max(0,i-4);k<=i;k++){const p=D.readings[k].prediction;if(p!=="Normal")c[p]=(c[p]||0)+1}
+  const e=Object.entries(c).sort((a,b)=>b[1]-a[1]);return e.length?e[0][0]:null}
+function above(r){return D.meta.features.filter(f=>{const nr=D.baseline.normal_range[f];return nr&&r.features[f]>nr.high})}
+function conf(r){return Math.max(...r.probabilities)}
+function timeText(r){return r.t.toFixed(1)+" s"}
+function events(){const out=[];let prev=-1;D.readings.forEach((r,i)=>{if(r.level!==prev){out.push({i,from:prev,to:r.level});prev=r.level}});return out}
+
+/* ---------- render ---------- */
+function render(){
+  if(!D)return;const i=Math.min(Math.floor(pos),D.readings.length-1),r=D.readings[i],lv=r.level,part=partAt(i),ab=above(r);
+  $("#banner").dataset.lv=lv;$("#b-title").textContent=LV[lv].n.toUpperCase();
+  $("#b-what").textContent=lv===2?"A fault has been flagged in repeated readings."+(part?" Most likely the "+PART[part].toLowerCase()+".":""):
+    lv===1?"An unusual reading was seen recently. One reading alone does not raise an alert.":"No fault flagged in the recent readings.";
+  $("#f-part").textContent=part?PART[part]:"None";$("#f-conf").textContent=Math.round(conf(r)*100)+"%";
+  $("#f-ind").textContent=ab.length+" of "+D.meta.features.length;
+  $("#scrub").value=i;$("#pos").textContent=r.source+" · "+timeText(r)+" · reading "+(i+1)+"/"+D.readings.length;
+  $("#todo").innerHTML=ACT[lv].map(x=>"<li>"+x+"</li>").join("");
+  drawRing(lv,part);drawSpectrum(i,r);drawInds(r);drawTrend(i);drawTimeline(i);drawEvents(i);manager(i,r);
+}
+function drawTimeline(i){const n=D.readings.length,w=1000/n;[...$("#tl").querySelectorAll("rect")].forEach((rc,k)=>{rc.setAttribute("opacity",k<=i?1:.28)});
+  const ph=$("#tl").querySelector("line");if(ph){ph.setAttribute("x1",(i+.5)*w);ph.setAttribute("x2",(i+.5)*w)}}
+function buildTimeline(){const s=$("#tl");s.innerHTML="";const n=D.readings.length,w=1000/n;
+  D.readings.forEach((r,k)=>el("rect",{x:k*w,y:0,width:w+.6,height:30,style:"fill:var("+LV[r.level].c+")"},s));
+  el("line",{x1:0,x2:0,y1:0,y2:30,style:"stroke:var(--ink);stroke-width:3"},s);
+  $("#tlsrc").innerHTML=D.sources.map(o=>'<span style="left:'+(o.first_reading/n*100)+'%">'+o.name+'</span>').join("")}
+$("#tl").onclick=e=>{if(!D)return;const b=e.currentTarget.getBoundingClientRect();pos=Math.floor((e.clientX-b.left)/b.width*D.readings.length);playing=false;$("#play").textContent="Play";render()};
+
+function drawSpectrum(i,r){
+  const s=$("#spec");s.innerHTML="";const W=640,H=270,L=44,R=14,T=14,B=38,fq=D.frequencies_hz,cur=D.spectra[i],base=D.baseline.spectrum_median,
+  ymax=Math.max(6,...cur,...base)*1.12,fmax=D.meta.spectrum_max_hz,X=f=>L+f/fmax*(W-L-R),Y=v=>H-B-v/ymax*(H-B-T);
+  for(let k=0;k<=4;k++){const v=ymax*k/4;el("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),style:"stroke:var(--grid)"},s);const t=el("text",{x:L-6,y:Y(v)+4,"text-anchor":"end",class:"axis"},s);t.textContent=f1(v)}
+  for(const f of [0,100,200,300,400]){const t=el("text",{x:X(f),y:H-B+16,"text-anchor":"middle",class:"axis"},s);t.textContent=f+" Hz"}
+  const t2=el("text",{x:(L+W-R)/2,y:H-4,"text-anchor":"middle",class:"axis"},s);t2.textContent="Burst repetition frequency"
+  const ty=el("text",{x:12,y:(T+H-B)/2,transform:"rotate(-90 12 "+(T+H-B)/2+")","text-anchor":"middle",class:"axis"},s);ty.textContent="× background level";
+  const area=(arr,fill,stroke,sw)=>{let d="M"+X(fq[0])+","+Y(0);arr.forEach((v,k)=>d+=" L"+X(fq[k])+","+Y(v));d+=" L"+X(fq[arr.length-1])+","+Y(0)+"Z";el("path",{d,style:"fill:"+fill+";stroke:"+stroke+";stroke-width:"+sw},s)};
+  area(base,"var(--surface-2)","var(--mute)",1);area(cur,"color-mix(in srgb,var(--accent) 28%,transparent)","var(--accent)",1.6);
+  const marks=[[r.bpfo_hz,"BPFO outer ring"],[r.bpfi_hz,"BPFI inner ring"]];
+  marks.forEach(([f,lab],k)=>{el("line",{x1:X(f),x2:X(f),y1:T,y2:H-B,style:"stroke:var(--bad);stroke-width:1.4;stroke-dasharray:4 3"},s);
+    if(2*f<=fmax)el("line",{x1:X(2*f),x2:X(2*f),y1:T,y2:H-B,style:"stroke:var(--bad);stroke-width:1;stroke-dasharray:2 4;opacity:.6"},s);
+    const t=el("text",{x:X(f)+(k?5:-5),y:T+10+k*0,"text-anchor":k?"start":"end",class:"axis",style:"fill:var(--bad)"},s);t.textContent=lab});
+  const near=(f)=>{let m=0;fq.forEach((q,k)=>{if(Math.abs(q-f)<=3)m=Math.max(m,cur[k])});return m};
+  const po=near(r.bpfo_hz),pi=near(r.bpfi_hz);
+  $("#spec-cap").textContent="A damaged race makes the vibration burst at a fixed rate. The peak at the outer-ring line is "+f1(po)+"× the background and at the inner-ring line "+f1(pi)+"× (grey: median of healthy windows). Dotted lines mark the second harmonic. Shaft speed used: "+Math.round(r.rpm)+" rpm.";
+}
+function drawInds(r){const box=$("#inds");box.innerHTML="";
+  D.meta.features.forEach(f=>{const nr=D.baseline.normal_range[f],v=r.features[f],m=FEAT[f]||{n:f,u:"",d:""},mx=Math.max(nr.high*1.25,v*1.08,1e-9),P=x=>Math.min(100,Math.max(0,x/mx*100)),hi=v>nr.high,lo=v<nr.low;
+    const d=document.createElement("div");d.className="ind";
+    d.innerHTML='<span class="nm">'+m.n+'</span><span class="vl">'+(v>=100?v.toFixed(0):f2(v))+" "+m.u+'</span><div class="track"><div class="nb" style="left:'+P(nr.low)+'%;width:'+(P(nr.high)-P(nr.low))+'%"></div><div class="mk'+(hi?" hi":"")+'" style="left:'+P(v)+'%"></div></div><span class="st">'+m.d+" · "+(hi?"above the healthy band":lo?"below the healthy band":"within the healthy band")+" ("+f2(nr.low)+" to "+f2(nr.high)+")</span>";box.appendChild(d)})}
+function drawTrend(i){const s=$("#trend");s.innerHTML="";const f=ind,nr=D.baseline.normal_range[f],n=D.readings.length,vals=D.readings.map(r=>r.features[f]),
+  W=1000,H=220,L=56,R=14,T=12,B=26,ymax=Math.max(nr.high*1.3,...vals)*1.06,X=k=>L+k/(n-1||1)*(W-L-R),Y=v=>H-B-v/ymax*(H-B-T);
+  for(let k=0;k<=4;k++){const v=ymax*k/4;el("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),style:"stroke:var(--grid)"},s);const t=el("text",{x:L-6,y:Y(v)+4,"text-anchor":"end",class:"axis"},s);t.textContent=v>=100?v.toFixed(0):f1(v)}
+  el("rect",{x:L,y:Y(nr.high),width:W-L-R,height:Math.max(1,Y(nr.low)-Y(nr.high)),style:"fill:var(--band)"},s);
+  D.sources.forEach(o=>{if(o.first_reading>0)el("line",{x1:X(o.first_reading),x2:X(o.first_reading),y1:T,y2:H-B,style:"stroke:var(--line);stroke-dasharray:3 3"},s)});
+  const path=(a,b,op)=>{if(b<a)return;let d="";for(let k=a;k<=b;k++)d+=(k===a?"M":"L")+X(k)+","+Y(vals[k]);el("path",{d,style:"fill:none;stroke:var(--ink);stroke-width:2;opacity:"+op},s)};
+  path(0,i,1);path(i,n-1,.28);
+  events().forEach(e=>{if(e.i<=i&&e.to>0)el("circle",{cx:X(e.i),cy:Y(vals[e.i]),r:5,style:"fill:var("+LV[e.to].c+");stroke:var(--surface);stroke-width:2"},s)});
+  el("circle",{cx:X(i),cy:Y(vals[i]),r:6,style:"fill:var(--accent);stroke:var(--surface);stroke-width:2"},s);
+  const t=el("text",{x:L+4,y:T+11,class:"axis"},s);t.textContent=(FEAT[f]?FEAT[f].n:f)+" ("+(FEAT[f]?FEAT[f].u:"")+")"}
+function buildSelectors(){const s=$("#indsel");s.innerHTML="";D.meta.features.forEach(f=>{const b=document.createElement("button");b.textContent=FEAT[f]?FEAT[f].n:f;b.setAttribute("aria-pressed",f===ind);
+  b.onclick=()=>{ind=f;[...s.children].forEach(c=>c.setAttribute("aria-pressed",c===b));render()};s.appendChild(b)})}
+function drawEvents(i){const ev=events().filter(e=>e.i<=i).reverse();
+  $("#ev").innerHTML=ev.map(e=>{const r=D.readings[e.i],dir=e.from<0?"Start: ":e.to>e.from?"Worse: ":"Better: ";
+    return '<tr data-i="'+e.i+'"><td class="mono">'+timeText(r)+'</td><td>'+r.source+'</td><td><span class="dot" style="background:var('+LV[e.to].c+')"></span>'+dir+(e.from<0?"":LV[e.from].n+" → ")+LV[e.to].n+'</td><td>'+PART[r.prediction]+'</td></tr>'}).join("");
+  document.querySelectorAll("#ev tr").forEach(tr=>tr.onclick=()=>{pos=+tr.dataset.i;playing=false;$("#play").textContent="Play";render()})}
+function manager(i,r){const ev=events().filter(e=>e.i<=i),alerts=ev.filter(e=>e.to===2&&e.from<2),first=D.readings.findIndex(x=>x.level===2);
+  $("#k1").textContent=LV[r.level].n;$("#k1").style.color="var("+LV[r.level].c+")";
+  $("#k2").textContent=first>=0&&first<=i?timeText(D.readings[first]):"None yet";$("#k2s").textContent="First alert"+(alerts.length>1?" ("+alerts.length+" alerts so far)":"");
+  const fl=D.readings.slice(0,i+1).filter(x=>x.prediction!=="Normal").length;$("#k3").textContent=fl+" of "+(i+1)+" ("+Math.round(fl/(i+1)*100)+"%)"}
+function drawRing(lv,part){const s=$("#ring");s.innerHTML="";const hot=lv>0&&part,c="var("+LV[lv].c+")";
+  el("circle",{r:78,style:"fill:none;stroke:var(--surface-2);stroke-width:12"},s);el("circle",{r:30,style:"fill:none;stroke:var(--surface-2);stroke-width:12"},s);
+  if(hot&&part==="OR")el("circle",{r:78,style:"fill:none;stroke:"+c+";stroke-width:12"},s);if(hot&&part==="IR")el("circle",{r:30,style:"fill:none;stroke:"+c+";stroke-width:12"},s);
+  for(let k=0;k<9;k++){const a=k*Math.PI*2/9;el("circle",{cx:54*Math.cos(a),cy:54*Math.sin(a),r:9,style:"fill:"+(hot&&part==="B"&&k===0?c:"var(--surface)")+";stroke:var(--mute);stroke-width:2"},s)}
+  const t=el("text",{y:4,"text-anchor":"middle",class:"axis"},s);t.textContent="shaft";
+  $("#ring-cap").textContent=hot?"Fault suspected on the "+PART[part].toLowerCase():"No fault suspected"}
+
+/* ---------- other tabs ---------- */
+function buildSizes(){const box=$("#sizes"),rows=D.error_analysis||[];
+  if(!rows.length){box.innerHTML='<div class="empty">Add <span class="mono">--error-analysis docs/feature_engineering/error_analysis.csv</span> when exporting to see this table.</div>';$("#size-cap").textContent="";return}
+  const order={Normal:0,B:1,IR:2,OR:3};
+  const rs=rows.map(r=>({...r,size:parseFloat(r.size_in),n:+r.windows,w:+r.wrong})).sort((a,b)=>order[a.fault_type]-order[b.fault_type]||a.size-b.size);
+  box.innerHTML=rs.map(r=>{const ok=(1-r.w/r.n)*100,name=r.fault_type==="Normal"?"Healthy":PART[r.fault_type]+" "+r.size_in+" in"+(r.or_position&&r.or_position!=="-"?" "+r.or_position:"");
+    return '<div class="row"><span>'+name+'</span><div class="b"><i class="'+(ok<95?"low":"")+'" style="width:'+ok+'%"></i></div><span class="mono">'+ok.toFixed(1)+"% right"+(r.w?" · "+r.w+" wrong → "+(PART[r.mostly_called]||r.mostly_called):"")+"</span></div>"}).join("");
+  $("#size-cap").textContent="Only the conditions the error analysis listed are shown, not every size. Share of windows identified correctly, on loads the model did not train on (development loads 0 to 2 HP). Size is the diameter of the seeded defect in inches; 0.007 is the smallest in the dataset. Each row comes from only three recordings, so treat small differences with care.";}
+function buildMethod(){const m=D.meta,r=m.rule;
+  $("#facts").innerHTML="<dt>Model</dt><dd>"+m.model+" · classes "+m.classes.join(", ")+"</dd><dt>Window</dt><dd>"+m.window_size+" samples at "+m.sample_rate_hz+" Hz = "+m.window_seconds+" s, one reading every "+m.hop_seconds+" s</dd>"+
+  "<dt>Signals used</dt><dd>"+m.features.join(", ")+"</dd><dt>Healthy reference</dt><dd>"+D.baseline.windows+" healthy windows</dd>"+
+  "<dt>Alert rule</dt><dd>Alert when "+r.alert_at+" of the last "+r.window+" readings are faults; clear after "+r.clear_after+" Normal readings in a row (demonstration default)</dd><dt>Created</dt><dd>"+m.created+"</dd>"}
+
+/* ---------- controls ---------- */
+function showTab(t){tab=t;["monitor","size","method"].forEach(k=>{$("#p-"+k).hidden=k!==t;$("#tab-"+k).setAttribute("aria-selected",k===t)})}
+["monitor","size","method"].forEach(k=>$("#tab-"+k).onclick=()=>showTab(k));
+$("#role").onclick=e=>{const r=e.target.dataset.r;if(!r)return;role=r;[...$("#role").children].forEach(b=>b.setAttribute("aria-pressed",b.dataset.r===r));
+  $("#work").hidden=r!=="w";$("#mgr").hidden=r!=="m"};
+$("#play").onclick=()=>{if(!D)return;if(pos>=D.readings.length-1)pos=0;playing=!playing;$("#play").textContent=playing?"Pause":"Play";last=0};
+$("#prev").onclick=()=>{if(!D)return;playing=false;$("#play").textContent="Play";pos=Math.max(0,Math.floor(pos)-1);render()};
+$("#next").onclick=()=>{if(!D)return;playing=false;$("#play").textContent="Play";pos=Math.min(D.readings.length-1,Math.floor(pos)+1);render()};
+$("#scrub").oninput=e=>{pos=+e.target.value;playing=false;$("#play").textContent="Play";render()};
+function seek(i){pos=i;playing=false;render()}
+let shown=-1;
+function loop(ts){if(playing&&D){const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;pos+=dt*(+$("#speed").value);
+    if(pos>=D.readings.length-1){pos=D.readings.length-1;playing=false;$("#play").textContent="Replay"}
+    const i=Math.floor(pos);if(i!==shown){shown=i;render()}}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>

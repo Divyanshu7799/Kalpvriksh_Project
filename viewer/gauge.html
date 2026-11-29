@@ -1,0 +1,144 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>MachineGuard Gauge</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f2f5f7;--surface:#fff;--surface-2:#e6ecf1;--ink:#14202b;--mute:#566676;--line:#d5dde4;--accent:#0a6aa1;--accent-ink:#fff;
+--ok:#17804f;--warn:#e3a21a;--bad:#c43a30;--ok-t:#10683f;--warn-t:#8a5600;--bad-t:#b02f26;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1318;--surface:#151c23;--surface-2:#222d37;--ink:#e5ecf2;--mute:#93a2b0;--line:#26323d;--accent:#5cb3ee;--accent-ink:#06121b;--ok:#35b87d;--warn:#e8b339;--bad:#ff6f61;--ok-t:#35b87d;--warn-t:#e8b339;--bad-t:#ff6f61;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1318;--surface:#151c23;--surface-2:#222d37;--ink:#e5ecf2;--mute:#93a2b0;--line:#26323d;--accent:#5cb3ee;--accent-ink:#06121b;--ok:#35b87d;--warn:#e8b339;--bad:#ff6f61;--ok-t:#35b87d;--warn-t:#e8b339;--bad-t:#ff6f61;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:20px;margin:0;font-weight:600}.sub{color:var(--mute);font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+button,.filebtn{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
+button:focus-visible,input:focus-visible,summary:focus-visible,.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.filebtn{position:relative;display:inline-flex;align-items:center}.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 22%,var(--surface))}
+.chip.real{border-color:var(--line);background:var(--surface);color:var(--mute)}
+svg{display:block;width:100%;height:auto}
+#state{text-align:center;font-size:30px;font-weight:600;line-height:1.2;margin-top:-6px}
+#sent{text-align:center;color:var(--mute);margin-top:4px;min-height:48px}
+.val{font-family:var(--mono);font-size:13px;fill:var(--mute)}
+.zone{font-size:12px;fill:var(--mute);font-family:var(--sans)}
+.play{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.play input{flex:1;min-width:120px;accent-color:var(--accent)}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rows>div{background:var(--surface-2);border-radius:10px;padding:10px 12px}.rows b{display:block;font-size:19px}.rows span{font-size:12px;color:var(--mute)}
+#tl{height:26px;border-radius:6px;cursor:pointer}
+details summary{cursor:pointer;font-weight:500}
+.ind{margin-top:12px;font-size:14px}.ind .t{display:flex;justify-content:space-between;gap:10px}
+.track{position:relative;height:10px;border-radius:5px;background:var(--surface-2);margin-top:4px}
+.track i{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 30%,transparent);border-inline:1px solid var(--ok)}
+.track b{position:absolute;top:-3px;width:4px;height:16px;background:var(--ink);transform:translateX(-2px);border-radius:2px}
+.track b.hi{background:var(--bad)}
+ul{margin:12px 0 0;padding-left:20px}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.partrow{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+@media (max-width:420px){.partrow{grid-template-columns:96px minmax(0,1fr);gap:12px}}
+.stack{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stack>div{background:var(--surface-2);border-radius:10px;padding:10px 12px}.stack b{display:block;font-size:19px;line-height:1.25}.stack span{font-size:12px;color:var(--mute)}
+#bear{width:100%;height:auto}
+.rpm{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.rpm .n{font-family:var(--mono);font-size:26px;font-weight:500;line-height:1.1}.rpm .n small{font-size:13px;color:var(--mute);font-family:var(--sans);font-weight:400;margin-left:4px}
+.pill{font-size:13px;font-weight:500;padding:4px 12px;border-radius:999px;border:1px solid currentColor;display:inline-flex;align-items:center;gap:6px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--ok-t)}.pill.bad{color:var(--bad-t)}.pill.na{color:var(--mute)}
+details.card{padding:0}
+details summary{padding:16px 18px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:14px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"Show";font-size:13px;color:var(--accent);font-weight:500}
+details[open] summary::after{content:"Hide"}
+details[open] summary{border-bottom:1px solid var(--line);border-bottom-left-radius:0;border-bottom-right-radius:0}
+details .in{padding:6px 18px 18px}
+.ind{margin-top:16px}.ind .t{align-items:baseline}.ind .t span:first-child{font-weight:500}
+.ind .sub2{font-size:12px;color:var(--mute);margin-top:6px}
+.track{height:12px;border-radius:6px;border:1px solid var(--line)}
+.track i{background:color-mix(in srgb,var(--ok) 28%,var(--surface-2))}
+.chip{color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+#msg{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<div class="wrap">
+ <div class="bar"><div><h1>MachineGuard Gauge</h1><div class="sub">How far is this bearing from healthy?</div></div>
+  <label class="filebtn">Load export<input type="file" id="file" accept=".json,application/json"></label></div>
+ <div><span class="chip" id="chip">No data</span></div>
+ <div id="msg" hidden></div>
+ <div class="card">
+  <svg id="g" viewBox="0 0 320 178" aria-label="Distance from healthy gauge"></svg>
+  <div class="legend"><span><i style="background:var(--ok)"></i>Inside healthy range</span><span><i style="background:var(--warn)"></i>Unusual</span><span><i style="background:var(--bad)"></i>Far from healthy</span></div>
+  <div id="gv" class="sub" style="margin-top:8px;text-align:center;font-family:var(--mono)"></div><div id="state" style="margin-top:8px">Healthy</div><div id="sent"></div>
+ </div>
+ <div class="card">
+  <div class="partrow">
+   <div><svg id="bear" viewBox="-60 -60 120 120" role="img" aria-label="Bearing diagram"></svg></div>
+   <div class="stack"><div><b id="part">None</b><span>Suspected part</span></div><div><b id="agree">–</b><span>Readings flagged in the last 5</span></div></div>
+  </div>
+  <div class="legend" id="blegend" style="justify-content:flex-start;margin-top:12px"></div>
+  <ul id="todo"></ul><p class="note" style="margin:10px 0 0">Example actions only. Replace with your plant's procedure.</p></div>
+ <div class="card"><div class="rpm"><div><div class="sub" style="margin-bottom:2px">Shaft speed used by the model</div><div class="n" id="rpm">–<small>rpm</small></div></div><span class="pill na" id="rpmpill">–</span></div>
+  <p class="note" id="rpmnote" style="margin:10px 0 0"></p></div>
+ <div class="card">
+  <div class="play"><button class="primary" id="play">Play</button><input type="range" id="scrub" min="0" max="0" value="0" aria-label="Position in the recording"><span class="sub" id="pos"></span></div>
+  <svg id="tl" viewBox="0 0 1000 26" preserveAspectRatio="none" style="margin-top:10px" aria-label="Status over time"></svg>
+ </div>
+ <details class="card"><summary>Engineer details: the three signals</summary><div class="in"><div id="inds"></div>
+  <p class="note" style="margin-top:16px">Green band is where healthy windows sit (1st to 99th percentile of the healthy reference). A red marker is above the band.</p></div></details>
+ <div class="card note"><b style="color:var(--ink)">What this gauge is not.</b> The needle shows how far the worst signal is outside the healthy band, averaged over the last 5 readings (1.0 = the edge of the band). It is a display scaling, not a measured wear level. It does not say how long the bearing will last: the training data has seeded faults and no run-to-failure recordings. Shaft speed must be measured correctly; the model mislabels inner-ring and outer-ring faults when the rpm is off by more than about 3%.</div>
+</div>
+<script>
+const $=s=>document.querySelector(s),NS="http://www.w3.org/2000/svg",MAXV=3,LVC=["--ok","--warn","--bad"],PART={Normal:"None",B:"Ball",IR:"Inner ring",OR:"Outer ring"};
+const NAME={peak_to_peak:"Overall vibration",env_bpfo:"Outer-ring signal",env_bpfi:"Inner-ring signal"};
+const TXT=["--ok-t","--warn-t","--bad-t"];
+const WORDS=[["Healthy","Nothing unusual in the recent readings."],["Watch","An unusual reading was seen. One reading alone does not raise an alert."],["Alert","A fault was flagged in repeated readings."]];
+const ACT=[["Continue normal rounds","Report new noise, heat or smell"],["Listen near the bearing","Check again in a few minutes"],["Tell your supervisor","Plan an inspection at the next safe stop"]];
+let D=null,pos=0,playing=false,last=0,shown=-1;
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const say=t=>{$("#msg").hidden=!t;$("#msg").textContent=t||""};
+function load(d,label){if(!(d&&d.meta&&Array.isArray(d.readings)&&d.readings.length&&d.baseline&&d.baseline.normal_range)){say("That is not an Inspector export. Make one with export_dashboard_data.py.");return}
+ say("");D=d;pos=0;playing=false;shown=-1;$("#play").textContent="Play";$("#scrub").max=d.readings.length-1;
+ const c=$("#chip");c.className="chip"+(d.meta.sample?"":" real");c.textContent=d.meta.sample?"Sample: synthetic signals, not real machine data":label+" · "+d.readings.length+" readings";
+ const tl=$("#tl");tl.innerHTML="";const w=1000/d.readings.length;d.readings.forEach((r,k)=>el("rect",{x:k*w,y:0,width:w+.6,height:26,style:"fill:var("+LVC[r.level]+")"},tl));el("line",{x1:0,x2:0,y1:0,y2:26,style:"stroke:var(--ink);stroke-width:3"},tl);
+ drawGauge();render()}
+function zOf(r){let m=0;D.meta.features.forEach(f=>{const n=D.baseline.normal_range[f],span=Math.max(1e-9,n.high-n.median);m=Math.max(m,(r.features[f]-n.median)/span)});return Math.max(0,m)}
+function smooth(i){let s=0,c=0;for(let k=Math.max(0,i-4);k<=i;k++){s+=zOf(D.readings[k]);c++}return s/c}
+const ang=v=>Math.PI*(1-Math.min(v,MAXV)/MAXV);
+function arc(a0,a1,r,col,w){const p=a=>[160+r*Math.cos(a),160-r*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);el("path",{d:`M${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1}`,style:`fill:none;stroke:var(${col});stroke-width:${w};stroke-linecap:butt`},$("#g"))}
+function drawGauge(){const g=$("#g");g.innerHTML="";arc(ang(0),ang(1),120,"--ok",22);arc(ang(1),ang(2),120,"--warn",22);arc(ang(2),ang(3),120,"--bad",22);
+  [0,1,2,3].forEach(v=>{const a=ang(v),x=160+142*Math.cos(a),y=160-142*Math.sin(a)+4;const e=el("text",{x,y,"text-anchor":"middle",class:"val"},g);e.textContent=v+(v===3?"+":"")});
+ el("line",{id:"needle",x1:160,y1:160,x2:160-100,y2:160,style:"stroke:var(--ink);stroke-width:4;stroke-linecap:round"},g);el("circle",{cx:160,cy:160,r:9,style:"fill:var(--ink)"},g);
+ }
+function render(){if(!D)return;const i=Math.min(Math.floor(pos),D.readings.length-1),r=D.readings[i],v=smooth(i),a=ang(v);
+ const n=$("#needle");n.setAttribute("x2",160+100*Math.cos(a));n.setAttribute("y2",160-100*Math.sin(a));$("#gv").textContent="Distance from healthy: "+v.toFixed(1)+"  (1.0 = edge of the healthy band)";
+ const st=$("#state");st.textContent=WORDS[r.level][0];st.style.color="var("+TXT[r.level]+")";$("#sent").textContent=WORDS[r.level][1];
+ const c={};let fl=0;for(let k=Math.max(0,i-4);k<=i;k++){const p=D.readings[k].prediction;if(p!=="Normal"){fl++;c[p]=(c[p]||0)+1}}
+ const top=Object.entries(c).sort((x,y)=>y[1]-x[1])[0];$("#part").textContent=top&&r.level>0?PART[top[0]]:"None";$("#agree").textContent=fl+" of "+Math.min(5,i+1);
+ $("#todo").innerHTML=ACT[r.level].map(x=>"<li>"+x+"</li>").join("");
+ $("#scrub").value=i;$("#pos").textContent=r.t.toFixed(1)+" s · "+(i+1)+"/"+D.readings.length;
+ const l=$("#tl").querySelector("line"),w=1000/D.readings.length;l.setAttribute("x1",(i+.5)*w);l.setAttribute("x2",(i+.5)*w);[...$("#tl").querySelectorAll("rect")].forEach((q,k)=>q.setAttribute("opacity",k<=i?1:.3));
+ $("#inds").innerHTML=D.meta.features.map(f=>{const nr=D.baseline.normal_range[f],val=r.features[f],mx=Math.max(nr.high*1.25,val*1.08),P=x=>Math.min(100,x/mx*100);
+  return `<div class="ind"><div class="t"><span>${NAME[f]||f}</span><span class="val">${val.toFixed(2)}</span></div><div class="track"><i style="left:${P(nr.low)}%;width:${P(nr.high)-P(nr.low)}%"></i><b class="${val>nr.high?"hi":""}" style="left:${P(val)}%"></b></div><div class="sub2">${val>nr.high?"Above":val<nr.low?"Below":"Within"} healthy band (${nr.low.toFixed(2)} to ${nr.high.toFixed(2)})</div></div>`}).join("")
+ drawBearing(r.level,top&&r.level>0?top[0]:null);rpmInfo(i,r)}
+function drawBearing(lv,part){const g=$("#bear");g.innerHTML="";const on=lv>0&&part,hot="var("+LVC[lv]+")",ok="var(--ok)",col=k=>on?(part===k?hot:"var(--mute)"):ok,op=k=>on&&part!==k?.55:1;
+ el("circle",{r:50,style:`fill:none;stroke:${col("OR")};stroke-width:9;opacity:${op("OR")}`},g);
+ el("circle",{r:21,style:`fill:var(--surface-2);stroke:${col("IR")};stroke-width:9;opacity:${op("IR")}`},g);
+ el("circle",{r:6,style:"fill:var(--surface);stroke:var(--mute);stroke-width:2"},g);
+ for(let k=0;k<8;k++){const a=k*Math.PI/4;el("circle",{cx:35.5*Math.cos(a),cy:35.5*Math.sin(a),r:5.2,style:`fill:var(--surface);stroke:${col("B")};stroke-width:2.6;opacity:${op("B")}`},g)}
+ $("#blegend").innerHTML=[["Outer ring","OR"],["Inner ring","IR"],["Ball","B"]].map(([n,k])=>`<span><i style="background:${on&&part===k?hot:on?"var(--mute)":ok};opacity:${op(k)}"></i>${n}</span>`).join("")+(on?"":"<span>All parts normal</span>")}
+function rpmInfo(i,r){const src=r.source,first=D.readings.find(x=>x.source===src),ref=first.rpm,dev=ref?Math.abs(r.rpm-ref)/ref*100:0;
+ $("#rpm").innerHTML=Math.round(r.rpm)+"<small>rpm</small>";const p=$("#rpmpill");
+ if(dev<=3){p.className="pill ok";p.textContent="Speed steady, within 3% limit"}else{p.className="pill bad";p.textContent="Speed moved "+dev.toFixed(1)+"%, over 3% limit"}
+ $("#rpmnote").textContent="Checks that speed stayed within 3% of its value at the start of this recording. The model keeps inner- and outer-ring labels right only while the rpm it is given is within about 3% of the true speed, so confirm the value against a tachometer."}
+const stop=()=>{playing=false;$("#play").textContent="Play"};
+$("#tl").onclick=e=>{if(!D)return;const b=e.currentTarget.getBoundingClientRect();pos=Math.floor((e.clientX-b.left)/b.width*D.readings.length);stop();render()};
+$("#scrub").oninput=e=>{pos=+e.target.value;stop();render()};
+$("#play").onclick=()=>{if(!D)return;if(pos>=D.readings.length-1)pos=0;playing=!playing;$("#play").textContent=playing?"Pause":"Play";last=0};
+$("#file").onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{load(JSON.parse(r.result),f.name)}catch(x){say("Could not read that file as JSON.")}};r.readAsText(f)};
+function seek(i){pos=i;render()}
+function loop(ts){if(playing&&D){const dt=last?Math.min(.1,(ts-last)/1000):0;last=ts;pos+=dt*4;if(pos>=D.readings.length-1){pos=D.readings.length-1;stop()}const i=Math.floor(pos);if(i!==shown){shown=i;render()}}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+fetch("sample_data.json").then(r=>r.ok?r.json():Promise.reject()).then(d=>load(d,"sample")).catch(()=>say("Load an export (.json) to begin."));
+</script>
