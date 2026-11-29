@@ -1,0 +1,7 @@
+{
+  "name": "CWRU drive-end bearing (SKF 6205-2RS)",
+  "geometry": {"balls": 9, "ball_diameter": 0.3126, "pitch_diameter": 1.537, "contact_angle_deg": 0},
+  "sample_rate_hz": 12000,
+  "resonance_band_hz": [2500, 5500],
+  "rpm_source": "measured"
+}
