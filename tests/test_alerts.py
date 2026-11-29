@@ -49,3 +49,20 @@ def test_a_fault_during_the_clearing_period_restarts_the_count():
 def test_impossible_settings_are_refused(window, alert_at, clear_after):
     with pytest.raises(ValueError):
         alert_levels(faults("X"), window, alert_at, clear_after)
+
+
+def test_tracker_gives_the_same_levels_as_the_batch_function():
+    from machineguard.alerts import AlertTracker
+
+    faults = [False, True, False, True, True, True, False] + [False] * 12
+    tracker = AlertTracker()
+    assert [tracker.update(fault) for fault in faults] == alert_levels(faults)
+
+
+def test_tracker_reports_how_many_faults_are_in_view():
+    from machineguard.alerts import AlertTracker
+
+    tracker = AlertTracker(window=3, alert_at=2, clear_after=3)
+    for fault in [True, False, True, False]:
+        tracker.update(fault)
+    assert tracker.faults_in_view == 1
