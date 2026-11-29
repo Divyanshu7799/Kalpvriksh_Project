@@ -1,0 +1,181 @@
+<meta charset="utf-8">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>MachineGuard Live</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#f2f5f7;--surface:#fff;--surface-2:#e6ecf1;--ink:#14202b;--mute:#566676;--line:#d5dde4;--accent:#0a6aa1;--accent-ink:#fff;
+--ok:#17804f;--warn:#e3a21a;--bad:#c43a30;--ok-t:#10683f;--warn-t:#8a5600;--bad-t:#b02f26;--sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1318;--surface:#151c23;--surface-2:#222d37;--ink:#e5ecf2;--mute:#93a2b0;--line:#26323d;--accent:#5cb3ee;--accent-ink:#06121b;--ok:#35b87d;--warn:#e8b339;--bad:#ff6f61;--ok-t:#35b87d;--warn-t:#e8b339;--bad-t:#ff6f61;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1318;--surface:#151c23;--surface-2:#222d37;--ink:#e5ecf2;--mute:#93a2b0;--line:#26323d;--accent:#5cb3ee;--accent-ink:#06121b;--ok:#35b87d;--warn:#e8b339;--bad:#ff6f61;--ok-t:#35b87d;--warn-t:#e8b339;--bad-t:#ff6f61;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 var(--sans);padding-block:16px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:20px;margin:0;font-weight:600}.sub{color:var(--mute);font-size:13px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+button,.filebtn{font:inherit;font-size:14px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer;min-height:38px}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:500}
+button:focus-visible,input:focus-visible,summary:focus-visible,.filebtn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+.filebtn{position:relative;display:inline-flex;align-items:center}.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
+.chip{font-size:12px;padding:3px 10px;border-radius:999px;border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 22%,var(--surface))}
+.chip.real{border-color:var(--line);background:var(--surface);color:var(--mute)}
+svg{display:block;width:100%;height:auto}
+#state{text-align:center;font-size:30px;font-weight:600;line-height:1.2;margin-top:-6px}
+#sent{text-align:center;color:var(--mute);margin-top:4px;min-height:48px}
+.val{font-family:var(--mono);font-size:13px;fill:var(--mute)}
+.zone{font-size:12px;fill:var(--mute);font-family:var(--sans)}
+.play{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}.play input{flex:1;min-width:120px;accent-color:var(--accent)}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:12px}.rows>div{background:var(--surface-2);border-radius:10px;padding:10px 12px}.rows b{display:block;font-size:19px}.rows span{font-size:12px;color:var(--mute)}
+#tl{height:26px;border-radius:6px;cursor:pointer}
+details summary{cursor:pointer;font-weight:500}
+.ind{margin-top:12px;font-size:14px}.ind .t{display:flex;justify-content:space-between;gap:10px}
+.track{position:relative;height:10px;border-radius:5px;background:var(--surface-2);margin-top:4px}
+.track i{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--ok) 30%,transparent);border-inline:1px solid var(--ok)}
+.track b{position:absolute;top:-3px;width:4px;height:16px;background:var(--ink);transform:translateX(-2px);border-radius:2px}
+.track b.hi{background:var(--bad)}
+ul{margin:12px 0 0;padding-left:20px}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.partrow{display:grid;grid-template-columns:132px minmax(0,1fr);gap:16px;align-items:center}
+@media (max-width:420px){.partrow{grid-template-columns:96px minmax(0,1fr);gap:12px}}
+.stack{display:flex;flex-direction:column;gap:10px;min-width:0}
+.stack>div{background:var(--surface-2);border-radius:10px;padding:10px 12px}.stack b{display:block;font-size:19px;line-height:1.25}.stack span{font-size:12px;color:var(--mute)}
+#bear{width:100%;height:auto}
+.rpm{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+.rpm .n{font-family:var(--mono);font-size:26px;font-weight:500;line-height:1.1}.rpm .n small{font-size:13px;color:var(--mute);font-family:var(--sans);font-weight:400;margin-left:4px}
+.pill{font-size:13px;font-weight:500;padding:4px 12px;border-radius:999px;border:1px solid currentColor;display:inline-flex;align-items:center;gap:6px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.pill.ok{color:var(--ok-t)}.pill.bad{color:var(--bad-t)}.pill.na{color:var(--mute)}
+details.card{padding:0}
+details summary{padding:16px 18px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:14px}
+details summary::-webkit-details-marker{display:none}
+details summary::after{content:"Show";font-size:13px;color:var(--accent);font-weight:500}
+details[open] summary::after{content:"Hide"}
+details[open] summary{border-bottom:1px solid var(--line);border-bottom-left-radius:0;border-bottom-right-radius:0}
+details .in{padding:6px 18px 18px}
+.ind{margin-top:16px}.ind .t{align-items:baseline}.ind .t span:first-child{font-weight:500}
+.ind .sub2{font-size:12px;color:var(--mute);margin-top:6px}
+.track{height:12px;border-radius:6px;border:1px solid var(--line)}
+.track i{background:color-mix(in srgb,var(--ok) 28%,var(--surface-2))}
+.chip{color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+#msg{font-size:14px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.wrap{max-width:760px}
+.conn{font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);display:inline-flex;align-items:center;gap:7px;background:var(--surface)}
+.conn::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.conn.ok::before{background:var(--ok)}.conn.stale::before{background:var(--warn)}.conn.down::before{background:var(--bad)}
+.badge{font-size:12px;font-weight:600;letter-spacing:.06em;padding:3px 10px;border-radius:6px;border:1px solid var(--warn);background:color-mix(in srgb,var(--warn) 22%,var(--surface))}
+.issue{border-radius:10px;padding:10px 14px;font-size:14px;border:1px solid var(--line);background:var(--surface)}
+.issue.error{border-color:var(--bad)}.issue.warning{border-color:var(--warn)}
+.issue b{margin-right:6px}.issue.error b{color:var(--bad-t)}.issue.warning b{color:var(--warn-t)}
+.dim #g{opacity:.35}
+#needle{transform-origin:160px 160px;transition:transform .7s cubic-bezier(.3,.7,.3,1)}
+table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);font-weight:600}
+.scroll{overflow:auto;max-height:240px}
+h2{font-size:12px;font-weight:600;margin:0 0 10px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.axis{fill:var(--mute);font:11px var(--mono)}#trend .axis{font-size:17px}
+@media (max-width:620px){#spec .axis{font-size:16px}}
+</style>
+<div class="wrap" id="app">
+ <div class="bar"><div><h1>MachineGuard Live</h1><div class="sub" id="machine">Waiting for the monitor</div></div><span class="badge" id="mode" hidden></span></div>
+ <div><span class="conn" id="conn">Connecting</span></div>
+ <div id="issues" style="display:flex;flex-direction:column;gap:8px"></div>
+ <div class="card" id="gcard">
+  <svg id="g" viewBox="0 0 320 178" aria-label="Distance from healthy gauge"></svg>
+  <div class="legend"><span><i style="background:var(--ok)"></i>Inside healthy range</span><span><i style="background:var(--warn)"></i>Unusual</span><span><i style="background:var(--bad)"></i>Far from healthy</span></div>
+  <div id="gv" class="sub" style="margin-top:8px;text-align:center;font-family:var(--mono)"></div>
+  <div id="state" style="margin-top:8px">No data yet</div><div id="sent"></div>
+ </div>
+ <div class="card">
+  <div class="partrow">
+   <div><svg id="bear" viewBox="-60 -60 120 120" role="img" aria-label="Bearing diagram"></svg></div>
+   <div class="stack"><div><b id="part">None</b><span>Suspected part</span></div><div><b id="agree">–</b><span>Faulty readings among the last few</span></div></div>
+  </div>
+  <div class="legend" id="blegend" style="justify-content:flex-start;margin-top:12px"></div>
+  <ul id="todo"></ul><p class="note" style="margin:10px 0 0">Example actions only. Replace with your plant's procedure.</p></div>
+ <div class="card"><div class="rpm"><div><div class="sub" style="margin-bottom:2px">Shaft speed in use</div><div class="n" id="rpm">–<small>rpm</small></div></div><span class="pill na" id="rpmpill">–</span></div>
+  <p class="note" id="rpmnote" style="margin:10px 0 0"></p></div>
+ <div class="card"><h2>Distance from healthy over time</h2><svg id="trend" viewBox="0 0 1000 200" aria-label="Distance from healthy over time"></svg>
+  <p class="note" style="margin:8px 0 0">Shaded bands match the gauge. Dots mark status changes.</p></div>
+ <details class="card"><summary>Engineer details: evidence and signals</summary><div class="in">
+  <h2 style="margin-top:12px">Repeating bursts in the latest window</h2><svg id="spec" viewBox="0 0 640 250" aria-label="Envelope spectrum"></svg>
+  <p class="note" id="speccap" style="margin:6px 0 0"></p>
+  <h2 style="margin-top:20px">Signals against the healthy band</h2><div id="inds"></div>
+  <h2 style="margin-top:20px">Status changes</h2><div class="scroll"><table><thead><tr><th>Time</th><th>Source</th><th>Change</th><th>Model said</th></tr></thead><tbody id="ev"></tbody></table></div>
+ </div></details>
+ <div class="card note"><b style="color:var(--ink)">What this page is not.</b> It shows the frozen model's verdicts and how far the worst signal is from this machine's healthy baseline (a display scaling, not a wear level). It cannot say how long the bearing will last: the training data has seeded faults and no run-to-failure recordings. The model was trained on one bearing type on one test rig, so another machine needs its own configuration, baseline and validation.</div>
+</div>
+<script>
+const $=s=>document.querySelector(s),NS="http://www.w3.org/2000/svg",MAXV=3,LVC=["--ok","--warn","--bad"],TXT=["--ok-t","--warn-t","--bad-t"],PART={Normal:"None",B:"Ball",IR:"Inner ring",OR:"Outer ring"};
+const NAME={peak_to_peak:"Overall vibration",env_bpfo:"Outer-ring signal",env_bpfi:"Inner-ring signal"};
+const WORDS=[["Healthy","Nothing unusual in the recent readings."],["Watch","An unusual reading was seen. One reading alone does not raise an alert."],["Alert","A fault was flagged in repeated readings."]];
+const ACT=[["Continue normal rounds","Report new noise, heat or smell"],["Listen near the bearing","Check again in a few minutes"],["Tell your supervisor","Plan an inspection at the next safe stop"]];
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const f1=v=>Number(v).toFixed(1),f2=v=>Number(v).toFixed(2);
+let fails=0,built=false;
+
+/* ---- gauge ---- */
+const ang=v=>Math.PI*(1-Math.min(Math.max(v,0),MAXV)/MAXV);
+function arc(a0,a1,col){const r=120,p=a=>[160+r*Math.cos(a),160-r*Math.sin(a)],[x0,y0]=p(a0),[x1,y1]=p(a1);el("path",{d:`M${x0},${y0} A${r},${r} 0 0 1 ${x1},${y1}`,style:`fill:none;stroke:var(${col});stroke-width:22`},$("#g"))}
+function buildGauge(){const g=$("#g");g.innerHTML="";arc(ang(0),ang(1),"--ok");arc(ang(1),ang(2),"--warn");arc(ang(2),ang(3),"--bad");
+ [0,1,2,3].forEach(v=>{const a=ang(v),t=el("text",{x:160+142*Math.cos(a),y:160-142*Math.sin(a)+4,"text-anchor":"middle",class:"val"},g);t.textContent=v+(v===3?"+":"")});
+ el("line",{id:"needle",x1:160,y1:160,x2:60,y2:160,style:"stroke:var(--ink);stroke-width:4;stroke-linecap:round"},g);el("circle",{cx:160,cy:160,r:9,style:"fill:var(--ink)"},g)}
+function setNeedle(v){$("#needle").style.transform="rotate("+(Math.min(Math.max(v,0),MAXV)/MAXV*180)+"deg)"}
+
+/* ---- bearing ---- */
+function drawBearing(lv,part){const g=$("#bear");g.innerHTML="";const on=lv>0&&part,hot="var("+LVC[lv]+")",ok="var(--ok)",col=k=>on?(part===k?hot:"var(--mute)"):ok,op=k=>on&&part!==k?.55:1;
+ el("circle",{r:50,style:`fill:none;stroke:${col("OR")};stroke-width:9;opacity:${op("OR")}`},g);
+ el("circle",{r:21,style:`fill:var(--surface-2);stroke:${col("IR")};stroke-width:9;opacity:${op("IR")}`},g);
+ el("circle",{r:6,style:"fill:var(--surface);stroke:var(--mute);stroke-width:2"},g);
+ for(let k=0;k<8;k++){const a=k*Math.PI/4;el("circle",{cx:35.5*Math.cos(a),cy:35.5*Math.sin(a),r:5.2,style:`fill:var(--surface);stroke:${col("B")};stroke-width:2.6;opacity:${op("B")}`},g)}
+ const L=$("#blegend");L.innerHTML="";[["Outer ring","OR"],["Inner ring","IR"],["Ball","B"]].forEach(([n,k])=>{const s=document.createElement("span"),i=document.createElement("i");i.style.background=on&&part===k?hot:on?"var(--mute)":ok;i.style.opacity=op(k);s.append(i,n);L.appendChild(s)})}
+
+/* ---- trend ---- */
+function drawTrend(S){const s=$("#trend");s.innerHTML="";const R=S.readings.slice(-150),n=R.length;if(!n)return;s.setAttribute("viewBox","0 0 "+(innerWidth<620?520:1000)+" 200");
+ const W=innerWidth<620?520:1000,H=200,L=44,Rr=10,T=10,B=22,ymax=Math.max(3,...R.map(r=>r.distance))*1.08,X=k=>L+k/Math.max(n-1,1)*(W-L-Rr),Y=v=>H-B-v/ymax*(H-B-T);
+ [[0,1,"--ok"],[1,2,"--warn"],[2,ymax,"--bad"]].forEach(([a,b,c])=>el("rect",{x:L,y:Y(Math.min(b,ymax)),width:W-L-Rr,height:Math.max(0,Y(a)-Y(Math.min(b,ymax))),style:`fill:var(${c});opacity:.14`},s));
+ [0,1,2,3].filter(v=>v<=ymax).forEach(v=>{const t=el("text",{x:L-6,y:Y(v)+4,"text-anchor":"end",class:"axis"},s);t.textContent=v});
+ let d="";R.forEach((r,k)=>d+=(k?"L":"M")+X(k)+","+Y(r.distance));el("path",{d,style:"fill:none;stroke:var(--ink);stroke-width:2"},s);
+ let prev=-1;R.forEach((r,k)=>{if(r.level!==prev&&r.level>0)el("circle",{cx:X(k),cy:Y(r.distance),r:5,style:`fill:var(${LVC[r.level]});stroke:var(--surface);stroke-width:2`},s);prev=r.level});
+ const t0=el("text",{x:L,y:H-4,class:"axis"},s);t0.textContent=f1(R[0].t)+" s";const t1=el("text",{x:W-Rr,y:H-4,"text-anchor":"end",class:"axis"},s);t1.textContent=f1(R[n-1].t)+" s"}
+
+/* ---- spectrum + signals ---- */
+function drawSpectrum(S){const s=$("#spec");s.innerHTML="";const cur=S.latest_spectrum,base=S.baseline_spectrum,fq=S.frequencies;if(!cur)return;
+ const W=640,H=250,L=44,R=14,T=12,B=36,fmax=fq[fq.length-1],ymax=Math.max(6,...cur,...base)*1.12,X=f=>L+f/fmax*(W-L-R),Y=v=>H-B-v/ymax*(H-B-T);
+ for(let k=0;k<=4;k++){const v=ymax*k/4;el("line",{x1:L,x2:W-R,y1:Y(v),y2:Y(v),style:"stroke:var(--line)"},s);const t=el("text",{x:L-6,y:Y(v)+4,"text-anchor":"end",class:"axis"},s);t.textContent=f1(v)}
+ for(const f of [0,100,200,300,400]){if(f>fmax)continue;const t=el("text",{x:X(f),y:H-B+16,"text-anchor":"middle",class:"axis"},s);t.textContent=f+" Hz"}
+ const area=(a,fill,stroke)=>{let d="M"+X(fq[0])+","+Y(0);a.forEach((v,k)=>d+=" L"+X(fq[k])+","+Y(v));d+=" L"+X(fq[a.length-1])+","+Y(0)+"Z";el("path",{d,style:`fill:${fill};stroke:${stroke};stroke-width:1.5`},s)};
+ area(base,"var(--surface-2)","var(--mute)");area(cur,"color-mix(in srgb,var(--accent) 28%,transparent)","var(--accent)");
+ const st=S.status;[[st.bpfo_hz,"BPFO outer ring",-1],[st.bpfi_hz,"BPFI inner ring",1]].forEach(([f,lab,side])=>{el("line",{x1:X(f),x2:X(f),y1:T,y2:H-B,style:"stroke:var(--bad);stroke-width:1.4;stroke-dasharray:4 3"},s);
+  const t=el("text",{x:X(f)+side*5,y:T+10,"text-anchor":side<0?"end":"start",class:"axis",style:"fill:var(--bad-t)"},s);t.textContent=lab});
+ $("#speccap").textContent="Peaks at the dashed lines mean the vibration bursts at that part's rate. Grey is the healthy baseline. Lines move with the shaft speed ("+Math.round(st.rpm)+" rpm now)."}
+function drawInds(S){const box=$("#inds");box.innerHTML="";const last=S.readings[S.readings.length-1];if(!last)return;
+ S.meta.features.forEach(f=>{const nr=S.baseline.normal_range[f],v=last.features[f],mx=Math.max(nr.high*1.25,v*1.08,1e-9),P=x=>Math.min(100,x/mx*100),hi=v>nr.high;
+  const d=document.createElement("div");d.className="ind";
+  d.innerHTML=`<div class="t"><span>${NAME[f]||f}</span><span class="val">${v>=100?v.toFixed(0):f2(v)}</span></div><div class="track"><i style="left:${P(nr.low)}%;width:${P(nr.high)-P(nr.low)}%"></i><b class="${hi?"hi":""}" style="left:${P(v)}%"></b></div><div class="sub2">${hi?"Above":v<nr.low?"Below":"Within"} healthy band (${f2(nr.low)} to ${f2(nr.high)})</div>`;box.appendChild(d)})}
+function drawEvents(S){const tb=$("#ev");tb.innerHTML="";[...S.events].reverse().forEach(e=>{const tr=document.createElement("tr"),cells=[f1(e.t)+" s",e.source||"–",(e.from===null?"Start: ":e.to>e.from?"Worse: ":"Better: ")+(e.from===null?"":["Healthy","Watch","Alert"][e.from]+" → ")+["Healthy","Watch","Alert"][e.to],PART[e.prediction]||e.prediction];cells.forEach(c=>{const td=document.createElement("td");td.textContent=c;tr.appendChild(td)});tb.appendChild(tr)})}
+
+/* ---- connection and render ---- */
+function conn(kind,text){const c=$("#conn");c.className="conn "+kind;c.textContent=text}
+function render(S){
+ $("#machine").textContent=S.meta.machine;const m=$("#mode");m.hidden=false;m.textContent=S.meta.mode==="replay"?"REPLAY OF RECORDED DATA":"LIVE";
+ const box=$("#issues");box.innerHTML="";S.issues.forEach(i=>{const d=document.createElement("div"),b=document.createElement("b");d.className="issue "+i.level;b.textContent=i.level==="error"?"Error":"Check";d.append(b,i.message);box.appendChild(d)});
+ const st=S.status;
+ if(st.waiting){$("#gcard").classList.add("dim");setNeedle(0);$("#state").textContent="Waiting for data";$("#state").style.color="var(--mute)";$("#sent").textContent=st.finished?"The stream ended before one full window arrived.":"The first reading appears once one window of samples has arrived.";conn("stale","Connected · no readings yet");return}
+ const age=S.server_time-st.last_update,stale=!st.finished&&age>5;
+ $("#gcard").classList.toggle("dim",stale);
+ conn(st.finished?"stale":stale?"stale":"ok",st.finished?"Stream finished · showing the last reading":stale?"No new readings for "+Math.round(age)+" s — check the sensor":"Receiving · last reading "+f1(Math.max(age,0))+" s ago");
+ setNeedle(st.distance);$("#gv").textContent="Distance from healthy: "+f1(st.distance)+"  (1.0 = edge of the healthy band)";
+ const w=WORDS[st.level];$("#state").textContent=stale?"No recent data":w[0];$("#state").style.color=stale?"var(--mute)":"var("+TXT[st.level]+")";$("#sent").textContent=stale?"Showing the last reading received. Do not rely on it.":w[1];
+ $("#part").textContent=st.part?PART[st.part]:"None";$("#agree").textContent=st.flagged_in_view+" of "+st.readings_in_view;
+ $("#todo").innerHTML=ACT[st.level].map(x=>"<li>"+x+"</li>").join("");drawBearing(st.level,st.part);
+ $("#rpm").innerHTML=Math.round(st.rpm)+"<small>rpm</small>";const p=$("#rpmpill");
+ if(st.rpm_within_tolerance){p.className="pill ok";p.textContent="Within "+S.meta.rpm_tolerance_percent+"% of the baseline speed"}else{p.className="pill bad";p.textContent=f1(st.rpm_deviation_percent)+"% from the baseline speed"}
+ $("#rpmnote").textContent="The healthy baseline was recorded at about "+Math.round(S.baseline.rpm)+" rpm. A different speed or load can move the healthy range, so the gauge may not fit. Separately, the model's inner- and outer-ring labels need a shaft speed within about 3% of the true value, so the rpm must be measured, not assumed.";
+ drawTrend(S);drawSpectrum(S);drawInds(S);drawEvents(S)}
+async function poll(){try{const r=await fetch("/state",{cache:"no-store"});if(!r.ok)throw 0;const S=await r.json();fails=0;render(S)}catch(e){fails++;if(fails>=2){conn("down","Monitor not reachable — is run_live_monitor.py still running?");$("#gcard").classList.add("dim")}}}
+buildGauge();setNeedle(0);poll();setInterval(poll,1000);
+</script>
