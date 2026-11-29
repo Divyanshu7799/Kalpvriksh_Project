@@ -1,0 +1,60 @@
+=================================================================
+MACHINEGUARD - FROZEN MODEL EVALUATION REPORT
+=================================================================
+
+Evaluation dataset: CWRU Load 3
+Model: Frozen Random Forest
+Window size: 4096
+Features: ['peak_to_peak', 'env_bpfo', 'env_bpfi']
+Total windows: 697
+
+OVERALL METRICS
+-----------------------------------------------------------------
+Accuracy:       0.9613
+Macro F1:      0.9668
+Weighted F1:   0.9613
+
+CLASSIFICATION REPORT
+-----------------------------------------------------------------
+              precision    recall  f1-score   support
+
+      Normal       1.00      1.00      1.00        58
+           B       0.91      0.99      0.94       232
+          IR       1.00      0.98      0.99       233
+          OR       0.98      0.89      0.93       174
+
+    accuracy                           0.96       697
+   macro avg       0.97      0.96      0.97       697
+weighted avg       0.96      0.96      0.96       697
+
+
+CONFUSION MATRIX
+-----------------------------------------------------------------
+Rows = Actual | Columns = Predicted
+Class order: ['Normal', 'B', 'IR', 'OR']
+[[ 58   0   0   0]
+ [  0 229   0   3]
+ [  0   5 228   0]
+ [  0  19   0 155]]
+
+ACTUAL VS PREDICTED COUNTS
+-----------------------------------------------------------------
+Normal     | Actual:   58 | Predicted:   58
+B          | Actual:  232 | Predicted:  253
+IR         | Actual:  233 | Predicted:  228
+OR         | Actual:  174 | Predicted:  158
+
+FAULT DETECTION SAFETY CHECK
+-----------------------------------------------------------------
+Fault windows predicted as Normal: 0
+
+MISCLASSIFICATIONS
+-----------------------------------------------------------------
+B -> OR: 3
+IR -> B: 5
+OR -> B: 19
+
+Note: This is a repeated inference report on Load 3.
+The model is frozen; no training or tuning was performed.
+Load 3 was excluded from model development, but has already
+been evaluated previously and is no longer a pristine lock-box.
