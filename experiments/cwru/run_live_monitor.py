@@ -27,6 +27,7 @@ from machineguard.models.final_model import load_model_bundle
 
 logger = logging.getLogger(__name__)
 PAGE_FILE = PROJECT_ROOT / "viewer" / "live.html"
+ASSETS_DIR = PROJECT_ROOT / "viewer" / "assets"
 BLOCK_SECONDS = 0.25  # how much signal arrives at a time, like a data logger sending small packets
 
 
@@ -86,7 +87,7 @@ def run(arguments):
         daemon=True,
     )
 
-    server = make_server(monitor, PAGE_FILE, port=arguments.port)
+    server = make_server(monitor, PAGE_FILE, port=arguments.port, assets_dir=ASSETS_DIR)
     logger.info("Open http://127.0.0.1:%d  (Ctrl+C to stop)", server.server_address[1])
     stream.start()
     try:
