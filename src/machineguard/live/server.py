@@ -1,23 +1,63 @@
-"""Serve the live page and the monitor's current state on this computer only (127.0.0.1)."""
+"""Serve the live pages and the monitors' current state on this computer only (127.0.0.1)."""
 
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlsplit
+
+MACHINE_STATE_ROUTE = re.compile(r"^/machines/([A-Za-z0-9_-]{1,40})/state$")
 
 
 def make_server(monitor, page_file, host="127.0.0.1", port=8000):
-    """A server with two routes: / is the live page, /state is the monitor's state as JSON."""
+    """One machine: / is the live page, /state is the monitor's state as JSON."""
 
+    def resolve(route):
+        if route == "/state":
+            return _json(monitor.state())
+        if route in ("/", "/index.html"):
+            return _html(page_file)
+        return _not_found()
+
+    return _server(resolve, host, port)
+
+
+def make_fleet_server(fleet, fleet_page, machine_page, host="127.0.0.1", port=8000):
+    """Many machines: / is the overview, /machine?id=... one machine; /machines and /machines/<id>/state are JSON."""
+
+    def resolve(route):
+        if route in ("/", "/index.html"):
+            return _html(fleet_page)
+        if route == "/machine":
+            return _html(machine_page)
+        if route == "/machines":
+            return _json(fleet.overview())
+        match = MACHINE_STATE_ROUTE.match(route)
+        if match:
+            try:
+                return _json(fleet.state(match.group(1)))
+            except KeyError:
+                return _not_found()
+        return _not_found()
+
+    return _server(resolve, host, port)
+
+
+def _json(data):
+    return 200, "application/json", json.dumps(data).encode("utf-8")
+
+
+def _html(page_file):
+    return 200, "text/html; charset=utf-8", page_file.read_bytes()
+
+
+def _not_found():
+    return 404, "text/plain; charset=utf-8", b"Not found"
+
+
+def _server(resolve, host, port):
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            route = self.path.split("?")[0]
-            if route == "/state":
-                self._send(200, "application/json", json.dumps(monitor.state()).encode("utf-8"))
-            elif route in ("/", "/index.html"):
-                self._send(200, "text/html; charset=utf-8", page_file.read_bytes())
-            else:
-                self._send(404, "text/plain; charset=utf-8", b"Not found")
-
-        def _send(self, code, content_type, body):
+            code, content_type, body = resolve(urlsplit(self.path).path)
             self.send_response(code)
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
