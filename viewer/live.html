@@ -80,7 +80,7 @@ h2{font-size:12px;font-weight:600;margin:0 0 10px;letter-spacing:.08em;text-tran
 @media (max-width:620px){#spec .axis{font-size:16px}}
 </style>
 <div class="wrap" id="app">
- <div class="bar"><div><h1>MachineGuard Live</h1><div class="sub" id="machine">Waiting for the monitor</div></div><span class="badge" id="mode" hidden></span></div>
+ <div class="bar"><div><a id="back" href="/" hidden style="font-size:13px;color:var(--accent)">&larr; All machines</a><h1>MachineGuard Live</h1><div class="sub" id="machine">Waiting for the monitor</div></div><span class="badge" id="mode" hidden></span></div>
  <div><span class="conn" id="conn">Connecting</span></div>
  <div id="issues" style="display:flex;flex-direction:column;gap:8px"></div>
  <div class="card" id="gcard">
@@ -89,18 +89,18 @@ h2{font-size:12px;font-weight:600;margin:0 0 10px;letter-spacing:.08em;text-tran
   <div id="gv" class="sub" style="margin-top:8px;text-align:center;font-family:var(--mono)"></div>
   <div id="state" style="margin-top:8px">No data yet</div><div id="sent"></div>
  </div>
- <div class="card">
+ <div class="card live-only">
   <div class="partrow">
    <div><svg id="bear" viewBox="-60 -60 120 120" role="img" aria-label="Bearing diagram"></svg></div>
    <div class="stack"><div><b id="part">None</b><span>Suspected part</span></div><div><b id="agree">–</b><span>Faulty readings among the last few</span></div></div>
   </div>
   <div class="legend" id="blegend" style="justify-content:flex-start;margin-top:12px"></div>
   <ul id="todo"></ul><p class="note" style="margin:10px 0 0">Example actions only. Replace with your plant's procedure.</p></div>
- <div class="card"><div class="rpm"><div><div class="sub" style="margin-bottom:2px">Shaft speed in use</div><div class="n" id="rpm">–<small>rpm</small></div></div><span class="pill na" id="rpmpill">–</span></div>
+ <div class="card live-only"><div class="rpm"><div><div class="sub" style="margin-bottom:2px">Shaft speed in use</div><div class="n" id="rpm">–<small>rpm</small></div></div><span class="pill na" id="rpmpill">–</span></div>
   <p class="note" id="rpmnote" style="margin:10px 0 0"></p></div>
- <div class="card"><h2>Distance from healthy over time</h2><svg id="trend" viewBox="0 0 1000 200" aria-label="Distance from healthy over time"></svg>
+ <div class="card live-only"><h2>Distance from healthy over time</h2><svg id="trend" viewBox="0 0 1000 200" aria-label="Distance from healthy over time"></svg>
   <p class="note" style="margin:8px 0 0">Shaded bands match the gauge. Dots mark status changes.</p></div>
- <details class="card"><summary>Engineer details: evidence and signals</summary><div class="in">
+ <details class="card live-only"><summary>Engineer details: evidence and signals</summary><div class="in">
   <h2 style="margin-top:12px">Repeating bursts in the latest window</h2><svg id="spec" viewBox="0 0 640 250" aria-label="Envelope spectrum"></svg>
   <p class="note" id="speccap" style="margin:6px 0 0"></p>
   <h2 style="margin-top:20px">Signals against the healthy band</h2><div id="inds"></div>
@@ -115,7 +115,9 @@ const WORDS=[["Healthy","Nothing unusual in the recent readings."],["Watch","An 
 const ACT=[["Continue normal rounds","Report new noise, heat or smell"],["Listen near the bearing","Check again in a few minutes"],["Tell your supervisor","Plan an inspection at the next safe stop"]];
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
 const f1=v=>Number(v).toFixed(1),f2=v=>Number(v).toFixed(2);
-let fails=0,built=false;
+const ID=new URLSearchParams(location.search).get("id"),STATE_URL=ID?"/machines/"+encodeURIComponent(ID)+"/state":"/state";
+let fails=0;
+if(ID)$("#back").hidden=false;
 
 /* ---- gauge ---- */
 const ang=v=>Math.PI*(1-Math.min(Math.max(v,0),MAXV)/MAXV);
@@ -161,7 +163,11 @@ function drawEvents(S){const tb=$("#ev");tb.innerHTML="";[...S.events].reverse()
 /* ---- connection and render ---- */
 function conn(kind,text){const c=$("#conn");c.className="conn "+kind;c.textContent=text}
 function render(S){
- $("#machine").textContent=S.meta.machine;const m=$("#mode");m.hidden=false;m.textContent=S.meta.mode==="replay"?"REPLAY OF RECORDED DATA":"LIVE";
+ document.querySelectorAll(".live-only").forEach(e=>e.hidden=!!S.unsupported);
+ $("#machine").textContent=S.meta.machine;const m=$("#mode");
+ if(S.unsupported){m.hidden=true;$("#gcard").classList.add("dim");setNeedle(0);$("#state").textContent="Not supported";$("#state").style.color="var(--mute)";$("#sent").textContent="This model was not trained for this machine, so it gives no verdict. The reasons are listed above.";conn("down","Not judged");
+  const box=$("#issues");box.innerHTML="";S.issues.forEach(i=>{const d=document.createElement("div"),b=document.createElement("b");d.className="issue "+i.level;b.textContent=i.level==="error"?"Error":"Check";d.append(b,i.message);box.appendChild(d)});return}
+ m.hidden=false;m.textContent=S.meta.mode==="replay"?"REPLAY OF RECORDED DATA":"LIVE";
  const box=$("#issues");box.innerHTML="";S.issues.forEach(i=>{const d=document.createElement("div"),b=document.createElement("b");d.className="issue "+i.level;b.textContent=i.level==="error"?"Error":"Check";d.append(b,i.message);box.appendChild(d)});
  const st=S.status;
  if(st.waiting){$("#gcard").classList.add("dim");setNeedle(0);$("#state").textContent="Waiting for data";$("#state").style.color="var(--mute)";$("#sent").textContent=st.finished?"The stream ended before one full window arrived.":"The first reading appears once one window of samples has arrived.";conn("stale","Connected · no readings yet");return}
@@ -176,6 +182,6 @@ function render(S){
  if(st.rpm_within_tolerance){p.className="pill ok";p.textContent="Within "+S.meta.rpm_tolerance_percent+"% of the baseline speed"}else{p.className="pill bad";p.textContent=f1(st.rpm_deviation_percent)+"% from the baseline speed"}
  $("#rpmnote").textContent="The healthy baseline was recorded at about "+Math.round(S.baseline.rpm)+" rpm. A different speed or load can move the healthy range, so the gauge may not fit. Separately, the model's inner- and outer-ring labels need a shaft speed within about 3% of the true value, so the rpm must be measured, not assumed.";
  drawTrend(S);drawSpectrum(S);drawInds(S);drawEvents(S)}
-async function poll(){try{const r=await fetch("/state",{cache:"no-store"});if(!r.ok)throw 0;const S=await r.json();fails=0;render(S)}catch(e){fails++;if(fails>=2){conn("down","Monitor not reachable — is run_live_monitor.py still running?");$("#gcard").classList.add("dim")}}}
+async function poll(){try{const r=await fetch(STATE_URL,{cache:"no-store"});if(!r.ok)throw 0;const S=await r.json();fails=0;render(S)}catch(e){fails++;if(fails>=2){conn("down","Monitor not reachable — is run_live_monitor.py still running?");$("#gcard").classList.add("dim")}}}
 buildGauge();setNeedle(0);poll();setInterval(poll,1000);
 </script>

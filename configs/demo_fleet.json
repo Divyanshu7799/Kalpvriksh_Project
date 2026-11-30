@@ -1,0 +1,14 @@
+{
+  "machines": [
+    {"id": "pump-a", "name": "Cooling pump A", "config": "configs/cwru_drive_end.json",
+     "healthy": ["norml_100_DE"], "replay": ["norml_100_DE","norml_100_DE","norml_100_DE","norml_100_DE","norml_100_DE","norml_100_DE"]},
+    {"id": "fan-b", "name": "Extraction fan B", "config": "configs/cwru_drive_end.json",
+     "healthy": ["norml_100_DE"], "replay": ["norml_100_DE", "OR_133_DE","norml_100_DE", "OR_133_DE"]},
+    {"id": "motor-c", "name": "Conveyor motor C", "config": "configs/cwru_drive_end.json",
+     "healthy": ["norml_100_DE"], "replay": ["norml_100_DE", "IR_172_DE","norml_100_DE", "IR_172_DE","norml_100_DE", "IR_172_DE"]},
+    {"id": "comp-d", "name": "Compressor D", "config": "configs/demo_other_bearing.json",
+     "healthy": ["norml_100_DE"], "replay": ["OR_237_DE", "norml_100_DE", "OR_237_DE","norml_100_DE", "OR_237_DE","norml_100_DE", "OR_237_DE"]},
+      {"id": "turbine-e", "name": "turbine motor", "config": "configs/cwru_drive_end.json",
+     "healthy": ["norml_100_DE"], "replay": ["norml_100_DE", "BF_225_DE","norml_100_DE", "BF_225_DE","norml_100_DE", "BF_225_DE"]}
+  ]
+}

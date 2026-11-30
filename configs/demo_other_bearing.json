@@ -1,0 +1,7 @@
+{
+  "name": "Compressor D (8-ball bearing, illustrative values for the demo)",
+  "geometry": {"balls": 8, "ball_diameter": 15.08, "pitch_diameter": 65.0, "contact_angle_deg": 0},
+  "sample_rate_hz": 12000,
+  "resonance_band_hz": [2500, 5500],
+  "rpm_source": "measured"
+}
