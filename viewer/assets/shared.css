@@ -1,0 +1,191 @@
+/* Colours, page frame and parts used by every MachineGuard page. Colours are tokens: light first, dark below. */
+:root {
+  --bg: #f2f5f7;
+  --surface: #fff;
+  --surface-2: #e6ecf1;
+  --ink: #14202b;
+  --mute: #566676;
+  --line: #d5dde4;
+  --accent: #0a6aa1;
+  --accent-ink: #fff;
+  --ok: #17804f;
+  --warn: #e3a21a;
+  --bad: #c43a30;
+  --ok-t: #10683f;
+  --warn-t: #8a5600;
+  --bad-t: #b02f26;
+  --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0d1318;
+    --surface: #151c23;
+    --surface-2: #222d37;
+    --ink: #e5ecf2;
+    --mute: #93a2b0;
+    --line: #26323d;
+    --accent: #5cb3ee;
+    --accent-ink: #06121b;
+    --ok: #35b87d;
+    --warn: #e8b339;
+    --bad: #ff6f61;
+    --ok-t: #35b87d;
+    --warn-t: #e8b339;
+    --bad-t: #ff6f61;
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg: #0d1318;
+  --surface: #151c23;
+  --surface-2: #222d37;
+  --ink: #e5ecf2;
+  --mute: #93a2b0;
+  --line: #26323d;
+  --accent: #5cb3ee;
+  --accent-ink: #06121b;
+  --ok: #35b87d;
+  --warn: #e8b339;
+  --bad: #ff6f61;
+  --ok-t: #35b87d;
+  --warn-t: #e8b339;
+  --bad-t: #ff6f61;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.5 var(--sans);
+  padding-block: 16px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+
+.wrap {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+h1 {
+  font-size: 20px;
+  margin: 0;
+  font-weight: 600;
+}
+
+.sub {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  font-size: 13px;
+  color: var(--mute);
+  margin-top: 6px;
+}
+
+.legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+.note {
+  font-size: 13px;
+  color: var(--mute);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}
+
+.wrap {
+  max-width: 760px;
+}
+
+.conn {
+  font-size: 13px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  background: var(--surface);
+}
+
+.conn::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--mute);
+}
+
+.conn.ok::before {
+  background: var(--ok);
+}
+
+.conn.stale::before {
+  background: var(--warn);
+}
+
+.conn.down::before {
+  background: var(--bad);
+}
+
+.badge {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--warn);
+  background: color-mix(in srgb, var(--warn) 22%, var(--surface));
+}
+
+h2 {
+  font-size: 12px;
+  font-weight: 600;
+  margin: 0 0 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+[hidden] {
+  display: none !important;
+}
