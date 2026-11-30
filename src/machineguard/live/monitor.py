@@ -9,6 +9,7 @@ import time
 from collections import Counter, deque
 
 import numpy as np
+import pandas as pd
 
 from machineguard.alerts import LEVEL_NAMES, AlertTracker
 from machineguard.config import WINDOW_OVERLAP
@@ -121,10 +122,19 @@ class StreamMonitor:
         with self._lock:
             self._finished = True
 
+    @property
+    def mode(self):
+        return self._mode
+
+    def status(self):
+        """Only the current status (small and cheap): what the fleet overview needs for each machine."""
+        with self._lock:
+            return self._status(self._latest_reading())
+
     def state(self):
         """Everything the live page shows, as plain Python values ready for json.dumps."""
         with self._lock:
-            latest = self._readings[-1] if self._readings else None
+            latest = self._latest_reading()
             return {
                 "meta": {
                     "machine": self._machine,
@@ -177,6 +187,9 @@ class StreamMonitor:
         self._latest_spectrum = np.round(relative_spectra(window[None, :], self._rate)[1][0], 2).tolist()
         return reading
 
+    def _latest_reading(self):
+        return self._readings[-1] if self._readings else None
+
     def _status(self, latest):
         if latest is None:
             return {"waiting": True, "finished": self._finished, "dropped_blocks": self._dropped_blocks}
@@ -215,6 +228,4 @@ class StreamMonitor:
 
 
 def _stack_tables(tables):
-    import pandas as pd
-
     return pd.concat(tables, ignore_index=True)

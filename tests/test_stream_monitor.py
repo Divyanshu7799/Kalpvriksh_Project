@@ -126,3 +126,14 @@ def test_distance_uses_the_worst_signal():
 
 def test_rpm_deviation_is_a_percentage_of_the_baseline():
     assert rpm_deviation_percent(1700, 1800) == pytest.approx(5.5556, abs=1e-3)
+
+
+def test_status_alone_matches_the_status_inside_the_full_state():
+    monitor = make_monitor()
+    monitor.push(quiet(), RPM)
+    monitor.push(loud(), RPM)
+    assert monitor.status() == monitor.state()["status"]
+
+
+def test_the_monitor_reports_its_mode():
+    assert make_monitor(mode="live").mode == "live"

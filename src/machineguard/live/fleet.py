@@ -79,9 +79,8 @@ class Fleet:
         return row
 
     def _summarise_monitor(self, row, entry):
-        state = entry["monitor"].state()
-        status = state["status"]
-        row["mode"] = state["meta"]["mode"]
+        status = entry["monitor"].status()
+        row["mode"] = entry["monitor"].mode
         if status["waiting"]:
             silent_for = self._clock() - entry["added_at"]
             silent = not status["finished"] and silent_for <= STALE_SECONDS

@@ -148,3 +148,27 @@ def test_unknown_machines_and_routes_are_a_404(address, path):
     with pytest.raises(urllib.error.HTTPError) as caught:
         get(address + path)
     assert caught.value.code == 404
+
+
+class StatusOnlyMonitor:
+    """Has only what the overview needs. If the fleet asked for the full state this would fail."""
+
+    mode = "replay"
+
+    def status(self):
+        return {
+            "waiting": False,
+            "finished": True,
+            "level": 0,
+            "part": None,
+            "distance": 0.2,
+            "rpm": 1797.0,
+            "readings_total": 3,
+            "last_update": 0.0,
+        }
+
+
+def test_the_overview_asks_each_monitor_only_for_its_status():
+    fleet = Fleet()
+    fleet.add_machine("a", "A", StatusOnlyMonitor())
+    assert fleet.overview()["machines"][0]["state"] == "healthy"
