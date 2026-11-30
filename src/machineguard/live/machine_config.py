@@ -115,7 +115,7 @@ def check_config(config, bundle):
             ConfigIssue(
                 WARNING,
                 "Shaft speed is assumed constant, not measured. The model keeps inner- and outer-ring labels right "
-                "only while the rpm it is given is within about 3% of the true speed.",
+                "only while the rpm it is given is within about 1% of the true speed (about 70-90% right at 3% off).",
             )
         )
     elif config.rpm_source != "measured":

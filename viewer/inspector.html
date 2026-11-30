@@ -184,7 +184,7 @@ dl{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;font
       </dl></div>
     <div class="card" style="margin-top:14px"><h2>Limits to keep in mind</h2>
       <ul class="todo">
-        <li><b>Shaft speed must be right.</b> Two of the three signals look for a peak at a frequency calculated from the rpm. In a check on the untouched load, inner- and outer-ring faults stayed correctly named within about 1% to 3% of speed error and were frequently mislabelled beyond 5%. Faults were never called Normal in that check, but healthy windows were called faulty when the rpm was 5% or more too high.</li>
+        <li><b>Shaft speed must be right.</b> Two of the three signals look for a peak at a frequency calculated from the rpm. In a check on the untouched load, inner- and outer-ring faults were named correctly about 97% of the time (inner ring) and 89% (outer ring) with the right speed, fell to roughly 72 to 77% (inner ring) and 74 to 89% (outer ring) at 3% error, and to roughly a quarter to a third at 5% error. Treat about 1% as the reliable range. Faults were never called Normal in that check, but healthy windows were called faulty when the rpm was 5% or more too high.</li>
         <li><b>One bearing, one test rig.</b> The model learned seeded faults on one bearing type (CWRU, drive end). Other machines need their own bearing geometry and a fresh test.</li>
         <li><b>The status is not a severity measure.</b> The model names a fault type. How far the signals sit from the healthy band hints at how pronounced a fault is, but no wear level or remaining life is predicted.</li>
         <li><b>The alert rule is a demonstration default.</b> A plant should set it from the false alarms it accepts against how long it can wait.</li>

@@ -180,7 +180,7 @@ function render(S){
  $("#todo").innerHTML=ACT[st.level].map(x=>"<li>"+x+"</li>").join("");drawBearing(st.level,st.part);
  $("#rpm").innerHTML=Math.round(st.rpm)+"<small>rpm</small>";const p=$("#rpmpill");
  if(st.rpm_within_tolerance){p.className="pill ok";p.textContent="Within "+S.meta.rpm_tolerance_percent+"% of the baseline speed"}else{p.className="pill bad";p.textContent=f1(st.rpm_deviation_percent)+"% from the baseline speed"}
- $("#rpmnote").textContent="The healthy baseline was recorded at about "+Math.round(S.baseline.rpm)+" rpm. A different speed or load can move the healthy range, so the gauge may not fit. Separately, the model's inner- and outer-ring labels need a shaft speed within about 3% of the true value, so the rpm must be measured, not assumed.";
+ $("#rpmnote").textContent="The healthy baseline was recorded at about "+Math.round(S.baseline.rpm)+" rpm. A different speed or load can move the healthy range, so the gauge may not fit. Separately, the model's inner- and outer-ring labels are reliable only with a shaft speed within about 1% of the true value (about 70 to 90% right at 3% off), so the rpm must be measured, not assumed.";
  drawTrend(S);drawSpectrum(S);drawInds(S);drawEvents(S)}
 async function poll(){try{const r=await fetch(STATE_URL,{cache:"no-store"});if(!r.ok)throw 0;const S=await r.json();fails=0;render(S)}catch(e){fails++;if(fails>=2){conn("down","Monitor not reachable — is run_live_monitor.py still running?");$("#gcard").classList.add("dim")}}}
 buildGauge();setNeedle(0);poll();setInterval(poll,1000);

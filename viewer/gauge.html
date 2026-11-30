@@ -87,7 +87,7 @@ details .in{padding:6px 18px 18px}
  </div>
  <details class="card"><summary>Engineer details: the three signals</summary><div class="in"><div id="inds"></div>
   <p class="note" style="margin-top:16px">Green band is where healthy windows sit (1st to 99th percentile of the healthy reference). A red marker is above the band.</p></div></details>
- <div class="card note"><b style="color:var(--ink)">What this gauge is not.</b> The needle shows how far the worst signal is outside the healthy band, averaged over the last 5 readings (1.0 = the edge of the band). It is a display scaling, not a measured wear level. It does not say how long the bearing will last: the training data has seeded faults and no run-to-failure recordings. Shaft speed must be measured correctly; the model mislabels inner-ring and outer-ring faults when the rpm is off by more than about 3%.</div>
+ <div class="card note"><b style="color:var(--ink)">What this gauge is not.</b> The needle shows how far the worst signal is outside the healthy band, averaged over the last 5 readings (1.0 = the edge of the band). It is a display scaling, not a measured wear level. It does not say how long the bearing will last: the training data has seeded faults and no run-to-failure recordings. Shaft speed must be measured correctly; the model's inner-ring and outer-ring labels are reliable only when the rpm is within about 1%, and fall to roughly 70 to 90% right at 3% off.</div>
 </div>
 <script>
 const $=s=>document.querySelector(s),NS="http://www.w3.org/2000/svg",MAXV=3,LVC=["--ok","--warn","--bad"],PART={Normal:"None",B:"Ball",IR:"Inner ring",OR:"Outer ring"};
@@ -130,8 +130,8 @@ function drawBearing(lv,part){const g=$("#bear");g.innerHTML="";const on=lv>0&&p
  $("#blegend").innerHTML=[["Outer ring","OR"],["Inner ring","IR"],["Ball","B"]].map(([n,k])=>`<span><i style="background:${on&&part===k?hot:on?"var(--mute)":ok};opacity:${op(k)}"></i>${n}</span>`).join("")+(on?"":"<span>All parts normal</span>")}
 function rpmInfo(i,r){const src=r.source,first=D.readings.find(x=>x.source===src),ref=first.rpm,dev=ref?Math.abs(r.rpm-ref)/ref*100:0;
  $("#rpm").innerHTML=Math.round(r.rpm)+"<small>rpm</small>";const p=$("#rpmpill");
- if(dev<=3){p.className="pill ok";p.textContent="Speed steady, within 3% limit"}else{p.className="pill bad";p.textContent="Speed moved "+dev.toFixed(1)+"%, over 3% limit"}
- $("#rpmnote").textContent="Checks that speed stayed within 3% of its value at the start of this recording. The model keeps inner- and outer-ring labels right only while the rpm it is given is within about 3% of the true speed, so confirm the value against a tachometer."}
+ if(dev<=1){p.className="pill ok";p.textContent="Speed steady, within 1%"}else{p.className="pill bad";p.textContent="Speed moved "+dev.toFixed(1)+"%, over the 1% limit"}
+ $("#rpmnote").textContent="Checks that speed stayed within 1% of its value at the start of this recording. The model's inner- and outer-ring labels are reliable only while the rpm it is given is within about 1% of the true speed (about 70 to 90% right at 3% off, roughly a quarter to a third right at 5% off), so confirm the value against a tachometer."}
 const stop=()=>{playing=false;$("#play").textContent="Play"};
 $("#tl").onclick=e=>{if(!D)return;const b=e.currentTarget.getBoundingClientRect();pos=Math.floor((e.clientX-b.left)/b.width*D.readings.length);stop();render()};
 $("#scrub").oninput=e=>{pos=+e.target.value;stop();render()};

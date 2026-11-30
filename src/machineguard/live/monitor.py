@@ -18,7 +18,8 @@ from machineguard.features.bearing_frequencies import defect_frequencies_hz
 from machineguard.features.registry import compute_features
 
 # The healthy range was recorded at one speed. A speed more than this far from it can also move the healthy range
-# (load changes both), so the gauge scale may no longer fit. 3% is the rpm error the model itself tolerated.
+# (load changes both), so the gauge scale may no longer fit. 3% is a round figure; the model is already
+# less accurate at that speed error (see rpm_sensitivity.csv).
 RPM_TOLERANCE_PERCENT = 3.0
 SMOOTHING_READINGS = 5
 MIN_BASELINE_WINDOWS = 20
