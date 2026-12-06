@@ -17,11 +17,11 @@ import sys
 import threading
 from pathlib import Path
 
-from machineguard.config import CWRU_LABELS_FILE, CWRU_PROCESSED_MANIFEST_FILE, FINAL_MODEL_FILE, PROJECT_ROOT
-from machineguard.data.recording_table import load_processed_signal, load_recording_table
+from machineguard.config import FINAL_MODEL_FILE, PROJECT_ROOT
+from machineguard.data.cwru_replay import CWRUCatalog, CWRUReplaySource
 from machineguard.live.machine_config import check_config, has_errors, load_machine_config
 from machineguard.live.monitor import StreamMonitor, build_baseline
-from machineguard.live.replay import replay_blocks, run_stream
+from machineguard.live.replay import run_stream
 from machineguard.live.server import make_server
 from machineguard.models.final_model import load_model_bundle
 
@@ -70,19 +70,18 @@ def run(arguments):
             "This machine does not match the model. Fix the configuration or retrain; nothing was started."
         )
 
-    table = load_recording_table(CWRU_PROCESSED_MANIFEST_FILE, CWRU_LABELS_FILE)
-    healthy = [load_recording(table, name) for name in arguments.healthy]
-    recordings = [load_recording(table, name) for name in arguments.recording]
+    catalog = CWRUCatalog()
+    healthy = [catalog.recording(name) for name in arguments.healthy]
     baseline = build_baseline(bundle, healthy)
     logger.info("Healthy baseline: %d windows at about %.0f rpm", baseline["windows"], baseline["rpm"])
 
     monitor = StreamMonitor(bundle, baseline, config.name, config_issues=issues, mode="replay")
     block_samples = int(BLOCK_SECONDS * bundle["sample_rate_hz"])
-    blocks = replay_blocks(recordings, block_samples)
+    source = CWRUReplaySource(catalog, arguments.recording, block_samples)
     stop = threading.Event()
     stream = threading.Thread(
         target=run_stream,
-        args=(monitor, blocks, bundle["sample_rate_hz"], block_samples),
+        args=(monitor, source, bundle["sample_rate_hz"]),
         kwargs={"speed": arguments.speed, "should_stop": stop.is_set, "sleep": stop.wait},
         daemon=True,
     )
@@ -95,16 +94,6 @@ def run(arguments):
     finally:
         stop.set()
         server.server_close()
-
-
-def load_recording(table, name):
-    matches = table[table["output_file"].map(lambda value: Path(str(value)).stem == name)]
-    if matches.empty:
-        raise ValueError(
-            f"No processed recording named {name!r}. Names look like OR_237_DE (see the processed folder)."
-        )
-    row = matches.iloc[0]
-    return {"name": name, "signal": load_processed_signal(row["output_file"]), "rpm": float(row["rpm"])}
 
 
 if __name__ == "__main__":

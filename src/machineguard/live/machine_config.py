@@ -1,6 +1,6 @@
 """What is specific to one machine, kept in a file instead of in the code, and a check that refuses a bad match.
 
-The frozen model was trained on one bearing (CWRU drive end) at one sampling rate, with one resonance band.
+The frozen model was trained on one bearing type at one sampling rate, with one resonance band.
 Pointing it at a different machine silently gives wrong answers, so the monitor checks the machine's
 configuration against what the model was trained on, and refuses to start if they do not match.
 """
@@ -43,9 +43,6 @@ class MachineConfig:
 class ConfigIssue:
     level: str  # ERROR stops the monitor; WARNING is shown on screen
     message: str
-
-
-CWRU_DRIVE_END = BearingGeometry(balls=9, ball_diameter=0.3126, pitch_diameter=1.537, contact_angle_deg=0.0)
 
 
 def defect_multipliers(geometry):

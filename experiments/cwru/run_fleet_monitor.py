@@ -17,12 +17,12 @@ import sys
 import threading
 from pathlib import Path
 
-from machineguard.config import CWRU_LABELS_FILE, CWRU_PROCESSED_MANIFEST_FILE, FINAL_MODEL_FILE, PROJECT_ROOT
-from machineguard.data.recording_table import load_processed_signal, load_recording_table
+from machineguard.config import FINAL_MODEL_FILE, PROJECT_ROOT
+from machineguard.data.cwru_replay import CWRUCatalog, CWRUReplaySource
 from machineguard.live.fleet import Fleet, load_fleet_file
 from machineguard.live.machine_config import check_config, has_errors, load_machine_config
 from machineguard.live.monitor import StreamMonitor, build_baseline
-from machineguard.live.replay import replay_blocks, run_stream
+from machineguard.live.replay import run_stream
 from machineguard.live.server import make_fleet_server
 from machineguard.models.final_model import load_model_bundle
 
@@ -57,19 +57,18 @@ def parse_arguments(argv):
 # --- Start-up, step by step ----------------------------------------------------------------------
 def run(arguments):
     bundle = load_model_bundle(FINAL_MODEL_FILE)
-    table = load_recording_table(CWRU_PROCESSED_MANIFEST_FILE, CWRU_LABELS_FILE)
+    catalog = CWRUCatalog()
     fleet, streams = Fleet(), []
     for spec in load_fleet_file(arguments.fleet):
-        stream = add_machine(fleet, bundle, table, spec)
+        stream = add_machine(fleet, bundle, catalog, spec)
         if stream:
             streams.append(stream)
 
     stop = threading.Event()
-    block_samples = int(BLOCK_SECONDS * bundle["sample_rate_hz"])
-    for monitor, recordings in streams:
+    for monitor, source in streams:
         threading.Thread(
             target=run_stream,
-            args=(monitor, replay_blocks(recordings, block_samples), bundle["sample_rate_hz"], block_samples),
+            args=(monitor, source, bundle["sample_rate_hz"]),
             kwargs={"speed": arguments.speed, "should_stop": stop.is_set, "sleep": stop.wait},
             daemon=True,
         ).start()
@@ -83,8 +82,8 @@ def run(arguments):
         server.server_close()
 
 
-def add_machine(fleet, bundle, table, spec):
-    """Register one machine. Returns (monitor, recordings to replay), or None if the model cannot judge it."""
+def add_machine(fleet, bundle, catalog, spec):
+    """Register one machine. Returns (monitor, signal source to run), or None if the model cannot judge it."""
     config_path = Path(spec["config"])
     config = load_machine_config(config_path if config_path.is_absolute() else PROJECT_ROOT / config_path)
     issues = check_config(config, bundle)
@@ -93,22 +92,15 @@ def add_machine(fleet, bundle, table, spec):
         fleet.add_unsupported(spec["id"], spec["name"], issues)
         return None
 
-    healthy = [load_recording(table, name) for name in spec["healthy"]]
-    recordings = [load_recording(table, name) for name in spec["replay"]]
+    healthy = [catalog.recording(name) for name in spec["healthy"]]
+    source = CWRUReplaySource(catalog, spec["replay"], int(BLOCK_SECONDS * bundle["sample_rate_hz"]))
     baseline = build_baseline(bundle, healthy)
     monitor = StreamMonitor(bundle, baseline, spec["name"], config_issues=issues, mode="replay")
     fleet.add_machine(spec["id"], spec["name"], monitor)
-    logger.info("%s: baseline of %d windows, %d recordings to replay", spec["id"], baseline["windows"], len(recordings))
-    return monitor, recordings
-
-
-def load_recording(table, name):
-    matches = table[table["output_file"].map(lambda value: Path(str(value)).stem == name)]
-    if matches.empty:
-        names = sorted(Path(str(value)).stem for value in table["output_file"])
-        raise ValueError(f"No processed recording named {name!r}. Some that exist: {', '.join(names[:10])} ...")
-    row = matches.iloc[0]
-    return {"name": name, "signal": load_processed_signal(row["output_file"]), "rpm": float(row["rpm"])}
+    logger.info(
+        "%s: baseline of %d windows, %d recordings to replay", spec["id"], baseline["windows"], len(spec["replay"])
+    )
+    return monitor, source
 
 
 if __name__ == "__main__":

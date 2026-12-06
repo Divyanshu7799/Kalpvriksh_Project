@@ -4,7 +4,6 @@ import pytest
 
 from machineguard.features.bearing_frequencies import DEFECT_MULTIPLIERS
 from machineguard.live.machine_config import (
-    CWRU_DRIVE_END,
     ERROR,
     WARNING,
     BearingGeometry,
@@ -15,13 +14,15 @@ from machineguard.live.machine_config import (
     load_machine_config,
 )
 
+# The bearing the frozen model was trained on. Kept in the test so the live package stays source-neutral.
+TRAINED_BEARING = BearingGeometry(balls=9, ball_diameter=0.3126, pitch_diameter=1.537, contact_angle_deg=0.0)
 BUNDLE = {"sample_rate_hz": 12000}
 
 
 def make_config(**changes):
     values = dict(
         name="test",
-        geometry=CWRU_DRIVE_END,
+        geometry=TRAINED_BEARING,
         sample_rate_hz=12000,
         resonance_band_hz=(2500, 5500),
         rpm_source="measured",
@@ -30,14 +31,14 @@ def make_config(**changes):
 
 
 def test_geometry_reproduces_the_multipliers_the_project_hard_codes():
-    computed = defect_multipliers(CWRU_DRIVE_END)
+    computed = defect_multipliers(TRAINED_BEARING)
     for name, expected in DEFECT_MULTIPLIERS.items():
         assert computed[name] == pytest.approx(expected, abs=1e-3)
 
 
 def test_contact_angle_raises_the_outer_race_multiplier():
     tilted = BearingGeometry(9, 0.3126, 1.537, contact_angle_deg=30)
-    assert defect_multipliers(tilted)["BPFO"] > defect_multipliers(CWRU_DRIVE_END)["BPFO"]
+    assert defect_multipliers(tilted)["BPFO"] > defect_multipliers(TRAINED_BEARING)["BPFO"]
 
 
 @pytest.mark.parametrize("values", [(2, 0.3, 1.5), (9, 0, 1.5), (9, 1.6, 1.5)])
