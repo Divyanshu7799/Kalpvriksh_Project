@@ -17,6 +17,7 @@ from machineguard.dashboard_export import DEFAULT_RULE, normal_range, relative_s
 from machineguard.data.preprocessing import split_into_windows
 from machineguard.features.bearing_frequencies import defect_frequencies_hz
 from machineguard.features.registry import compute_features
+from machineguard.live.window_buffer import WindowBuffer
 
 # The healthy range was recorded at one speed. A speed more than this far from it can also move the healthy range
 # (load changes both), so the gauge scale may no longer fit. 3% is a round figure; the model is already
@@ -82,11 +83,9 @@ class StreamMonitor:
             )
         self._mode = mode
         self._rule = rule or DEFAULT_RULE
-        self._size = bundle["window_size"]
-        self._hop = int(self._size * (1 - WINDOW_OVERLAP))
+        self._windows = WindowBuffer(bundle["window_size"], WINDOW_OVERLAP)
         self._rate = bundle["sample_rate_hz"]
         self._tracker = AlertTracker(**self._rule)
-        self._buffer = np.empty(0)
         self._windows_done = 0
         self._recent = deque(maxlen=SMOOTHING_READINGS)  # (prediction, distance)
         self._readings = deque(maxlen=history)
@@ -99,24 +98,20 @@ class StreamMonitor:
         self._level = None
 
     def push(self, samples, rpm, source=""):
-        """Add a block of samples recorded at shaft speed `rpm`. Returns the readings from windows that completed."""
-        samples = np.asarray(samples, dtype=float).ravel()
-        if samples.size == 0 or not np.isfinite(samples).all():
-            self._count_dropped()
-            raise ValueError("The block of samples is empty or contains values that are not numbers.")
-        if not rpm or rpm <= 0 or not np.isfinite(rpm):
-            self._count_dropped()
-            raise ValueError("The shaft speed must be a positive number.")
+        """Add a block of samples recorded at shaft speed `rpm`. Returns the readings from windows that completed.
 
-        new_readings = []
+        A bad block is refused with ValueError and counted in `dropped_blocks`.
+        """
         with self._lock:
-            self._buffer = np.concatenate([self._buffer, samples])
-            while len(self._buffer) >= self._size:
-                new_readings.append(self._judge(self._buffer[: self._size], rpm, source))
-                self._buffer = self._buffer[self._hop :]
-            if new_readings:
+            try:
+                windows = self._windows.add(samples, rpm)
+            except ValueError:
+                self._dropped_blocks += 1
+                raise
+            readings = [self._judge(window, rpm, source) for window in windows]
+            if readings:
                 self._last_update = time.time()
-        return new_readings
+        return readings
 
     def mark_finished(self):
         with self._lock:
@@ -141,8 +136,8 @@ class StreamMonitor:
                     "mode": self._mode,
                     "model": type(self._bundle["model"]).__name__,
                     "features": list(self._bundle["features"]),
-                    "window_seconds": round(self._size / self._rate, 3),
-                    "hop_seconds": round(self._hop / self._rate, 3),
+                    "window_seconds": round(self._windows.size / self._rate, 3),
+                    "hop_seconds": round(self._windows.hop / self._rate, 3),
                     "rule": self._rule,
                     "rpm_tolerance_percent": RPM_TOLERANCE_PERCENT,
                 },
@@ -168,7 +163,7 @@ class StreamMonitor:
         self._recent.append((prediction, distance))
 
         reading = {
-            "t": round((self._windows_done * self._hop + self._size) / self._rate, 3),
+            "t": round((self._windows_done * self._windows.hop + self._windows.size) / self._rate, 3),
             "source": source,
             "prediction": prediction,
             "confidence": round(float(probabilities.max()), 3),
@@ -220,11 +215,7 @@ class StreamMonitor:
 
     def _frequencies(self):
         bins = len(self._baseline["spectrum_median"])
-        return [round(i * self._rate / self._size, 3) for i in range(bins)]
-
-    def _count_dropped(self):
-        with self._lock:
-            self._dropped_blocks += 1
+        return [round(i * self._rate / self._windows.size, 3) for i in range(bins)]
 
 
 def _stack_tables(tables):
